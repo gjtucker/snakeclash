@@ -77,7 +77,7 @@ export function modifierOf(world: number): ModifierId {
 const SUFFIX = ['', 'K', 'M', 'B', 'T'];
 /** 950, 1.2K, 3.4M, 200B */
 export function shortNumber(v: number): string {
-  if (v < 1000) return String(Math.round(v));
+  if (v < 999.5) return String(Math.round(v));
   let i = 0;
   while (v >= 999.5 && i < SUFFIX.length - 1) { v /= 1000; i++; }
   const s = v < 9.95 ? v.toFixed(1) : String(Math.round(v));

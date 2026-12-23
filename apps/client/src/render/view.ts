@@ -1,13 +1,17 @@
 import * as THREE from 'three';
 import { ARENA, BIOMES } from '@snake/content';
-import { FoodKind, biomeVisit, type Round, type Snake, type Vec } from '@snake/sim';
+import { FoodKind, biomeVisit, bossOf, type Round, type Snake, type Vec } from '@snake/sim';
 import { buildBiome, type BiomeScene } from './biome.ts';
 import { makeEnvironment } from './env.ts';
 import { FoodRenderer } from './food.ts';
 import { Fx } from './fx.ts';
 import { QUALITY, type Quality, type QualityId } from './quality.ts';
-import { SnakeRenderer } from './snakes.ts';
+import { MAX_ROWS, SnakeRenderer } from './snakes.ts';
+import { BladeRenderer, type BladeItem } from './blades.ts';
+import { TrailRenderer, trailState } from './trails.ts';
+import { packSkin } from './skins.ts';
 import { HazardRenderer } from './hazards.ts';
+import { BossView } from './boss-view.ts';
 import { makeCrown, makeGolden } from './treasures.ts';
 
 /** The parts of a Round the renderer reads. NetRound provides the same fields online. */
@@ -27,7 +31,7 @@ export class GameView {
   punch = 0;
   focusId = 0;
   private biome: BiomeScene | null = null; private food: FoodRenderer | null = null;
-  private readonly hazards: HazardRenderer;
+  readonly hazards: HazardRenderer; readonly bosses: BossView;
   private readonly sun = new THREE.DirectionalLight(0xffffff, 3); private readonly hemi = new THREE.HemisphereLight(0xffffff, 0xffffff, 1);
   private readonly crown: THREE.Object3D; private readonly golden: THREE.Object3D;
   private crownDrop = 0; private crownOwner = -1;
@@ -47,24 +51,41 @@ export class GameView {
     this.scene.add(this.sun, this.sun.target, this.hemi);
     this.snakes = new SnakeRenderer(this.quality); this.scene.add(this.snakes.group);
     this.fx = new Fx(this.quality.particles); this.scene.add(this.fx.mesh);
-    this.hazards = new HazardRenderer(); this.scene.add(this.hazards.group);
+    this.hazards = new HazardRenderer(this.quality.shadow > 0); this.scene.add(this.hazards.group);
+    this.bosses = new BossView(this.snakes, this.fx, this.quality); this.scene.add(this.bosses.group);
+    this.blades = new BladeRenderer(this.snakes, this.quality.shadow > 0); this.scene.add(this.blades.group); this.trails = new TrailRenderer(this.fx);
     this.crown = makeCrown(); this.golden = makeGolden(); this.scene.add(this.crown, this.golden);
   }
   resize(w: number, h: number): void {
     this.w = w; this.h = h;
-    this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, this.quality.pixelRatio));
+    this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, this.quality.pixelRatio) * this.resolution);
     this.renderer.setSize(w, h, false); this.camera.aspect = w / h; this.camera.updateProjectionMatrix();
   }
   load(round: Viewable, seed: number): void {
-    this.round = round;
+    this.round = round; this.seed = seed;
     if (this.biome) { this.scene.remove(this.biome.group); this.biome.dispose(); }
     if (this.food) this.scene.remove(this.food.group);
-    this.biome = buildBiome(BIOMES[round.biomeIndex]!.id, biomeVisit(round.world), this.quality, seed); this.scene.add(this.biome.group);
+    this.biome = buildBiome(BIOMES[round.biomeIndex]!.id, biomeVisit(round.world), this.quality, seed, round.zones); this.scene.add(this.biome.group);
     const l = this.biome.look;
     this.food = new FoodRenderer(round.food.cap, l); this.scene.add(this.food.group);
     this.scene.background = new THREE.Color(l.table); this.scene.fog = new THREE.Fog(l.fog, 70, 170);
     this.sun.color.set(l.sun); this.sun.intensity = l.sunPower; this.hemi.color.set(l.sky); this.hemi.groundColor.set(l.bounce); this.hemi.intensity = l.ambient;
     this.ready = false; this.crownOwner = -1; this.shake = 0; this.punch = 0;
+    const foe = round.cfg.boss ?? bossOf(round.world).id; this.bosses.prepare(foe); this.hazards.prepare(foe);
+  }
+  /** what a snake wears on top of its skin; null = just the skin */
+  dress: (s: Snake) => { trail?: string | null; blade?: string | null } | null = () => null;
+  private readonly blades: BladeRenderer; private readonly trails: TrailRenderer; private readonly tail = new Float32Array(6);
+  private readonly worn: BladeItem[] = []; private readonly trailing = Array.from({ length: MAX_ROWS }, trailState);
+  private resolution = 1; private seed = 1;
+  /** Extra factor on the pixel ratio, for keeping frames short. */
+  setResolution(k: number): void { this.resolution = k; this.resize(this.w, this.h); }
+  setQuality(q: QualityId): void {
+    if (this.quality.id === q) return; this.quality = QUALITY[q]; const s = this.quality.shadow;
+    this.renderer.shadowMap.enabled = s > 0; this.sun.castShadow = s > 0;
+    if (s) { this.sun.shadow.mapSize.set(s, s); this.sun.shadow.map?.dispose(); this.sun.shadow.map = null; }
+    this.scene.traverse((o) => { const m = (o as THREE.Mesh).material; for (const x of Array.isArray(m) ? m : m ? [m] : []) x.needsUpdate = true; });
+    this.resize(this.w, this.h); if (this.round) this.load(this.round, this.seed);
   }
   addShake(k: number): void { this.shake = Math.min(1, this.shake + k * this.shakeScale); }
 
@@ -88,7 +109,9 @@ export class GameView {
     const boss = r.phase === 'boss' && r.boss && r.boss.snake.alive, narrow = Math.min(1, this.w / this.h);
     let goal = (17 + me.radius * 11) * (narrow < 0.8 ? 1.42 : 1.12);
     let tx = hx + Math.cos(me.heading) * (2.2 + me.radius), ty = hy + Math.sin(me.heading) * (2.2 + me.radius);
-    if (boss) { goal = Math.max(goal, narrow < 0.8 ? 46 : 38); const b = r.boss!.snake; tx = hx * 0.72 + b.x * 0.2; ty = hy * 0.72 + b.y * 0.2; }
+    if (boss) { const b = r.boss!.snake, st = r.boss!.state; goal = Math.max(goal, narrow < 0.8 ? 46 : 38) * (st === 'enter' ? 1.38 : 1); const w = st === 'enter' ? 0.64 : st === 'dazed' ? 0.42 : 0.2, lx = goal * 0.2 * this.camera.aspect, ly = goal * 0.22;
+      // Lean toward the boss, but never so far that the player leaves the picture.
+      tx = Math.max(hx - lx, Math.min(hx + lx, hx * (0.92 - w) + b.x * w)); ty = Math.max(hy - ly, Math.min(hy + ly, hy * (0.92 - w) + b.y * w)); }
     if (r.phase === 'gate') goal *= 1.12;
     if (!this.ready) { this.cx = tx; this.cy = ty; this.dist = goal * 1.35; this.ready = true; }
     const k = 1 - Math.exp(-dt * 6);
@@ -109,15 +132,27 @@ export class GameView {
 
     const cx = this.cx, cy = this.cy - 2;
     this.snakes.update(r.snakes, r.gen, { cx, cy, range, king: r.kingId, me: this.focusId, time: this.time, dt, alpha, seesFood: this.lookForFood });
+    this.wear(r, dt);
     this.food!.update(r.food, alpha, this.time, cx, cy, range + 3);
-    this.biome!.update(this.time, dt, r.edge, r.zones, hx, hy);
-    this.hazards.update(r, this.time, dt, alpha);
+    this.biome!.update(this.time, dt, r.edge, r.zones, hx, hy, r.snakes, cx, cy, range);
+    this.bosses.update(r, this.time, dt); this.hazards.update(r, this.time, dt, alpha);
     this.updateTreasures(r, dt);
     this.fx.update(this.time);
     this.renderer.info.reset();
     this.renderer.render(this.scene, this.camera);
   }
 
+  /** Trails and blades of every snake in view: what `dress` says, else what the skin comes with. */
+  private wear(r: Viewable, dt: number): void {
+    let n = 0; const t = this.tail;
+    for (let i = 0; i < r.snakes.length && i < MAX_ROWS; i++) {
+      const s = r.snakes[i]!; if (!this.snakes.shown[i] || s.kind === 'boss' || s.kind === 'wave') continue;
+      const def = packSkin(s.skin).def, d = this.dress(s), blade = d?.blade === undefined ? def.blade : d.blade, trail = d?.trail === undefined ? def.trail : d.trail;
+      if (blade) { const it = (this.worn[n] ??= { slot: 0, blade: '', length: 1, radius: 1, palette: def.palette }); it.slot = i; it.blade = blade; it.length = s.length; it.radius = s.radius; it.palette = def.palette; n++; }
+      if (trail && s.presence > 0.95 && this.snakes.bodyAt(i, 1, t)) this.trails.emit(trail, t[0]!, t[2]!, Math.atan2(t[5]!, t[4]!), s.radius, s.moved > 0.02, s.dashing, dt, this.trailing[i]!);
+    }
+    this.blades.update(this.worn, n, this.time);
+  }
   private updateTreasures(r: Viewable, dt: number): void {
     const f = r.food, g = f.golden;
     this.golden.visible = g >= 0;
@@ -135,6 +170,6 @@ export class GameView {
   get cameraX(): number { return this.cx; }
   get cameraY(): number { return this.cy; }
   get cameraDist(): number { return this.dist; }
-  dispose(): void { this.snakes.dispose(); this.biome?.dispose(); this.renderer.dispose(); }
+  dispose(): void { this.snakes.dispose(); this.blades.dispose(); this.biome?.dispose(); this.renderer.dispose(); }
 }
 export const EDGE = ARENA.radius;

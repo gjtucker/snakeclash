@@ -17,7 +17,7 @@ export function makeBodyMaterial(u: SkinUniforms): { main: THREE.Material; depth
       .replace('#include <color_fragment>', 'diffuseColor.rgb = skinColor(vPat); finishSkin(diffuseColor.rgb);')
       .replace('#include <roughnessmap_fragment>', 'float roughnessFactor = skinRough;')
       .replace('#include <metalnessmap_fragment>', 'float metalnessFactor = skinMetal;')
-      .replace('#include <emissivemap_fragment>', 'totalEmissiveRadiance += skinEmit; { float rim = pow(1.0 - clamp(dot(normalize(vViewPosition), normal), 0.0, 1.0), 3.0); totalEmissiveRadiance += mix(diffuseColor.rgb, vec3(1.0), 0.4) * rim * vF.z * 0.6; }');
+      .replace('#include <emissivemap_fragment>', 'totalEmissiveRadiance += skinEmit; finishLight(totalEmissiveRadiance, diffuseColor.rgb, clamp(dot(normalize(vViewPosition), normal), 0.0, 1.0));');
   };
   const depth = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking });
   depth.onBeforeCompile = (sh) => {
@@ -43,6 +43,12 @@ vec3 headBend(vec3 p, bool dir) {
   q = vec3(c * q.x - s * q.y, s * q.x + c * q.y, q.z);
   return dir ? q : q + vec3(-0.35, -0.12, 0.0);
 }
+// Soft pieces (aJaw -2) nod a little, wheels (aJaw -3) turn around the axle kept in aEye.
+vec3 headLive(vec3 p, bool dir) {
+  if (aJaw < -2.5) { float a = uTime * aEye.y, c = cos(a), s = sin(a); vec2 o = dir ? vec2(0.0) : aEye.xz, q = p.xz - o; p.xz = vec2(c * q.x - s * q.y, s * q.x + c * q.y) + o; }
+  else if (aJaw < -1.5 && !dir) { float k = max(0.0, length(p - vec3(-0.1, 0.5, 0.0)) - 0.55), w = uTime * 2.3 + iF.w * 20.0; p.y += sin(w + p.x * 1.4) * 0.07 * k; p.z += sin(w * 0.8 + p.x) * 0.06 * k; }
+  return p;
+}
 `;
 const HEAD_FRAGMENT = /* glsl */ `
 flat varying float vPart; varying vec3 vEye; flat varying vec4 vG; flat varying vec4 vH;
@@ -52,23 +58,25 @@ void headColor(inout vec3 col) {
   if (part == 0) { col = skinColor(vPat); }
   else { skinEmit = vec3(0.0); skinRough = 0.35; skinMetal = 0.0; col = vB.rgb; }
   if (part == 1) {
+    skinFinish = 0.0;
     vec3 e = normalize(vEye);
     // eye space: x forward, y up, z outward
     vec3 look = normalize(vec3(0.62, 0.62 + vG.y * 0.35, 0.22 + vG.x * 0.5));
     float d = dot(e, look), w = fwidth(d) + 1e-4;
     col = vec3(1.0, 0.985, 0.94);
     float iris = smoothstep(0.70 - w, 0.70 + w, d);
-    col = mix(col, vD.rgb * 0.55 + vE.rgb * 0.25, iris * 0.0);
-    col = mix(col, vec3(0.105, 0.07, 0.055), iris);
-    vec3 hl = normalize(look + vec3(0.18, 0.34, -0.36)); float hd = dot(e, hl);
-    col = mix(col, vec3(1.0), smoothstep(0.955, 0.968, hd));
-    skinEmit += vec3(1.0) * smoothstep(0.955, 0.968, hd) * 0.5;
+    // A dark pupil in a slim tinted iris, with one big and one small catch light.
+    float pupil = smoothstep(0.775 - w, 0.775 + w, d);
+    col = mix(col, mix(vec3(0.2, 0.1, 0.05), vE.rgb * 0.45, 0.35), iris); col = mix(col, vec3(0.022, 0.014, 0.012), pupil);
+    float hd = dot(e, normalize(look + vec3(0.02, 0.4, -0.3))), h2 = dot(e, normalize(look + vec3(0.12, -0.36, 0.14)));
+    float shine = smoothstep(0.98 - w, 0.98 + w, hd) + 0.55 * smoothstep(0.991 - w, 0.991 + w, h2);
+    col = mix(col, vec3(1.0), min(shine, 1.0)); skinEmit += vec3(0.5) * shine;
     float brow = vH.x * (e.x * 0.75 - 0.1);
     float lid = mix(1.25, -0.9, vG.z) - brow * 0.55, ly = e.y * 0.82 - e.x * 0.25;
     float shut = smoothstep(lid - 0.02, lid + 0.02, ly + max(0.0, brow) * 0.2);
     float low = smoothstep(0.02, -0.02, ly + 1.12 - vH.z * 0.55);
     col = mix(col, vB.rgb * 0.86, max(shut, low));
-    skinRough = mix(0.08, 0.35, max(shut, low));
+    skinRough = mix(0.14, 0.35, max(shut, low));
   } else if (part == 2) { col = vD.rgb; skinRough = vC.w; skinMetal = vD.w; }
   else if (part == 3) { col = vC.rgb; skinRough = vC.w; skinMetal = vD.w; }
   else if (part == 4) { col = vec3(0.36, 0.06, 0.09); skinRough = 0.6; }
@@ -83,19 +91,19 @@ void headColor(inout vec3 col) {
 /** Heads: one InstancedMesh per silhouette. `aPart` picks the material of each piece, eyes are painted by the shader. */
 export function makeHeadMaterial(u: SkinUniforms): { main: THREE.Material; depth: THREE.Material } {
   const main = new THREE.MeshStandardMaterial({ roughness: 0.25, envMapIntensity: 0.9 });
-  const bend = 'vec3 hp = position; if (aPart > 4.5 && aPart < 5.5) { hp.x = 0.5 + (hp.x - 0.5) * iH.y; hp.z *= iH.y > 0.01 ? 1.0 : 0.0; hp.y += sin(uTime * 22.0 + hp.x * 3.0) * 0.12 * (hp.x - 0.5) * iH.y; } vec3 transformed = headBend(hp, false);';
+  const bend = 'vec3 hp = headLive(position, false); if (aPart > 4.5 && aPart < 5.5) { hp.x = 0.5 + (hp.x - 0.5) * iH.y; hp.z *= iH.y > 0.01 ? 1.0 : 0.0; hp.y += sin(uTime * 22.0 + hp.x * 3.0) * 0.12 * (hp.x - 0.5) * iH.y; } vec3 transformed = headBend(hp, false);';
   main.onBeforeCompile = (sh) => {
     Object.assign(sh.uniforms, u);
     sh.vertexShader = sh.vertexShader
       .replace('#include <common>', `#include <common>\n${SKIN_ATTRS}\n${HEAD_VERTEX}`)
-      .replace('#include <beginnormal_vertex>', 'PASS_SKIN\nvPart = aPart; vEye = aEye; vG = iG; vH = iH; vPat = aPat;\nvec3 objectNormal = headBend(normal, true);')
+      .replace('#include <beginnormal_vertex>', 'PASS_SKIN\nvPart = aPart; vEye = aEye; vG = iG; vH = iH; vPat = aPat;\nvec3 objectNormal = headBend(headLive(normal, true), true);')
       .replace('#include <begin_vertex>', bend);
     sh.fragmentShader = sh.fragmentShader
       .replace('#include <common>', `#include <common>\n${SKIN_FRAGMENT_HEAD}\n${HEAD_FRAGMENT}`)
       .replace('#include <color_fragment>', 'headColor(diffuseColor.rgb); finishSkin(diffuseColor.rgb);')
       .replace('#include <roughnessmap_fragment>', 'float roughnessFactor = skinRough;')
       .replace('#include <metalnessmap_fragment>', 'float metalnessFactor = skinMetal;')
-      .replace('#include <emissivemap_fragment>', 'totalEmissiveRadiance += skinEmit; { float rim = pow(1.0 - clamp(dot(normalize(vViewPosition), normal), 0.0, 1.0), 3.0); totalEmissiveRadiance += mix(diffuseColor.rgb, vec3(1.0), 0.4) * rim * vF.z * 0.6; }');
+      .replace('#include <emissivemap_fragment>', 'totalEmissiveRadiance += skinEmit; finishLight(totalEmissiveRadiance, diffuseColor.rgb, clamp(dot(normalize(vViewPosition), normal), 0.0, 1.0));');
   };
   const depth = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking });
   depth.onBeforeCompile = (sh) => {

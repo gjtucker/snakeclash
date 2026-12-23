@@ -1,0 +1,32 @@
+import { describe, expect, it } from 'vitest';
+import { ACHIEVEMENTS, BIOMES, BLADES, SKINS, TRAILS, vipSkin } from '@snake/content';
+import type { Outcome } from '@snake/sim';
+import { NEW_STATS, applyRound, bestTier, buyBoosters, buyMonument, buyPack, buySkin, claimDaily, modsFor, newProgress, newTally, spendCakes, unlockText, unlocked } from '../src/game/progress.ts';
+
+const out = (o: Partial<Outcome>): Outcome => ({ win: false, reason: 'devoured', by: 1, q: 0, gateSize: 0, bossStart: 1200, bossLeft: 1200, peak: 100, arenaSeconds: 40, seconds: 40, crownSeconds: 0, kills: 0, coils: 0, riddle: 'none', goldens: 0, bites: 0, hits: 0, ...o });
+describe('paying a round', () => {
+  it('pays exactly 1 coin for a plain loss', () => { const p = newProgress(), r = applyRound(p, 1, out({}), 0, newTally(), 1, 'd'); expect(r.coins.total).toBe(1); expect(p.coins).toBe(1); });
+  it('adds a coin for each 20% of the boss, four at most', () => { for (const [peak, coins] of [[239, 1], [240, 2], [480, 3], [720, 4], [960, 5], [5000, 5]] as const) expect(applyRound(newProgress(), 1, out({ peak }), 0, newTally(), 1, 'd').coins.total).toBe(coins); });
+  it('pays nothing for rounds under 15 seconds', () => { expect(applyRound(newProgress(), 1, out({ seconds: 14, peak: 900 }), 0, newTally(), 1, 'd').coins.total).toBe(0); });
+  it('uses the best tier owned, not the skin worn', () => { const p = newProgress(); p.skins.push(vipSkin(4217).id); expect(p.skin).toBe('pip'); expect(bestTier(p).mult).toBe(30); expect(applyRound(p, 1, out({}), 0, newTally(), 1, 'd').coins.total).toBe(30); });
+  it('lets cakes work after a death, with the shown sum', () => { const p = newProgress(); p.cakes = 5; const r = applyRound(p, 1, out({ peak: 500 }), 0, newTally(), 1, 'd'); expect(r.coins.beforeCakes).toBe(3); expect(spendCakes(p, 3, 3)).toBe(12); expect(p.coins).toBe(12); expect(p.cakes).toBe(2); });
+  it('never spends more cakes than there are, or more than three', () => { const p = newProgress(); p.cakes = 2; expect(spendCakes(p, 10, 3)).toBe(30); expect(p.cakes).toBe(0); p.cakes = 9; expect(spendCakes(p, 10, 9)).toBe(40); expect(p.cakes).toBe(6); });
+  it('wins move on one world, or warp when bigger than the boss', () => {
+    const p = newProgress(), a = applyRound(p, 1, out({ win: true, reason: 'won', q: 0.7, gateSize: 840, peak: 840 }), 0, newTally(), 1, 'd'); expect(a.coins.total).toBe(10); expect(p.world).toBe(2); expect(p.gems).toBe(1);
+    p.world = p.picked = 100; const b = applyRound(p, 100, out({ win: true, reason: 'won', q: 1.5, gateSize: 1800, peak: 1800 }), 0, newTally(), 1, 'd'); expect(b.worldTo).toBe(200); expect(b.gems).toBe(6);
+  });
+  it('raises Grit on losses to 30% and drops it on a win', () => { const p = newProgress(); for (let i = 0; i < 9; i++) applyRound(p, 1, out({}), 0, newTally(), 1, 'd'); expect(p.grit).toBe(6); expect(modsFor(p).all).toBeCloseTo(1.3); applyRound(p, 1, out({ win: true, q: 0.8 }), 0, newTally(), 1, 'd'); expect(p.grit).toBe(0); });
+  it('a lost rematch pays nothing and leaves Grit alone; a won one pays the win', () => { const p = newProgress(); applyRound(p, 1, out({ q: 0.6, reason: 'beaten' }), 0, newTally(), 1, 'd'); applyRound(p, 1, out({ q: 0.6, peak: 700, reason: 'beaten' }), 0, newTally(), 1, 'd', true); expect(p.coins).toBe(1); expect(p.grit).toBe(1); expect(p.stats.rounds).toBe(1); applyRound(p, 1, out({ win: true, q: 0.6 }), 0, newTally(), 1, 'd', true); expect(p.coins).toBe(11); expect(p.world).toBe(2); });
+  it('ends the story once at World 1,000,000,000', () => { const p = newProgress(); p.world = p.picked = 1e9; expect(applyRound(p, 1e9, out({ win: true, q: 1.2 }), 0, newTally(), 1, 'd').ending).toBe(true); expect(applyRound(p, 1e9, out({ win: true, q: 1.2 }), 0, newTally(), 1, 'd').ending).toBe(false); expect(p.world).toBe(1e9); });
+});
+describe('spending', () => {
+  it('sells upgrades at the listed prices', () => { const p = newProgress(); p.coins = 8; expect(buyPack(p, 'appetite')).toBe(true); expect(p.coins).toBe(0); expect(buyPack(p, 'appetite')).toBe(false); expect(modsFor(p).food).toBeCloseTo(1.05); });
+  it('sells boosters for 12, 100 and 200 gems', () => { const p = newProgress(); p.gems = 312; expect([0, 1, 2].map((i) => buyBoosters(p, i))).toEqual([true, true, true]); expect(p.gems).toBe(0); expect(p.boosters).toBe(31); expect(p.cakes).toBe(3); expect(buyBoosters(p, 0)).toBe(false); });
+  it('never sells a skin twice or on credit', () => { const p = newProgress(), s = SKINS.find((x) => x.tier === 'easy')!; expect(buySkin(p, s)).toBe(false); p.gems = 50; expect(buySkin(p, s)).toBe(true); expect(p.gems).toBe(50 - s.price); expect(buySkin(p, s)).toBe(false); });
+  it('builds monuments in three stages for 10, 25 and 50', () => { const p = newProgress(); p.gems = 85; expect([1, 2, 3, 4].map(() => buyMonument(p, 2))).toEqual([true, true, true, false]); expect(p.gems).toBe(0); expect(applyRound(p, 1, out({ win: true, q: 1 }), 0, newTally(), 1, 'd').coins.total).toBe(11); });
+});
+describe('daily gifts and unlocks', () => {
+  it('gives one a day and waits after a missed day', () => { const p = newProgress(); expect(claimDaily(p, '2026-01-01')?.coins).toBe(10); expect(claimDaily(p, '2026-01-01')).toBeNull(); expect(claimDaily(p, '2026-03-09')?.day).toBe(1); for (let i = 0; i < 5; i++) claimDaily(p, 'x' + i); expect(p.daily.next).toBe(0); expect(p.gems).toBe(20); expect(p.cakes).toBe(4); expect(p.boosters).toBe(3); });
+  it('has a rule and a text for every trail and blade, and starts with some open', () => { const p = newProgress(); for (const d of [...TRAILS, ...BLADES]) { expect(unlockText(d.unlock).length).toBeGreaterThan(3); if (d.unlock.kind === 'achievement') { const id = d.unlock.id; expect(ACHIEVEMENTS.some((a) => a.id === id)).toBe(true); } } expect(TRAILS.some((d) => unlocked(p, d.unlock))).toBe(true); expect(TRAILS.length).toBeGreaterThanOrEqual(12); expect(BLADES.length).toBeGreaterThanOrEqual(8); p.monuments = BIOMES.map(() => 3); p.achievements = ACHIEVEMENTS.map((a) => a.id); p.skins.push('vip-00001'); expect([...TRAILS, ...BLADES].every((d) => unlocked(p, d.unlock))).toBe(true); });
+  it('every achievement follows a counter that exists', () => { expect(ACHIEVEMENTS.length).toBeGreaterThanOrEqual(40); expect(new Set(ACHIEVEMENTS.map((a) => a.id)).size).toBe(ACHIEVEMENTS.length); for (const a of ACHIEVEMENTS) expect(Object.keys(NEW_STATS)).toContain(a.stat); });
+});

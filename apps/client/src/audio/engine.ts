@@ -39,6 +39,7 @@ export class AudioEngine {
   private readonly lastAt = new Float64Array(SFX_IDS.length).fill(-1);
   private readonly playing: Playing[] = [];
   private silent = false;
+  private warmedAt = -1;
 
   constructor(ctx: BaseAudioContext, rnd: Random = Math.random, options: EngineOptions = {}) {
     this.ctx = ctx;
@@ -112,7 +113,11 @@ export class AudioEngine {
     const horizon = this.ctx.currentTime + LOOKAHEAD;
     this.music.tick(horizon);
     this.heart.tick(horizon);
-    this.bank.warm();
+    // One instrument at a time with room between: a build can cost a phone several milliseconds.
+    if (this.ctx.currentTime - this.warmedAt > 0.06) {
+      this.warmedAt = this.ctx.currentTime;
+      this.bank.warm();
+    }
   }
 
   /** Voices that sound right now (for tests). */

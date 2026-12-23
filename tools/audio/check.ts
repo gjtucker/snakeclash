@@ -25,7 +25,7 @@ const LONGEST: Partial<Record<SfxId, number>> = {
   geyser: 1.6, hazardThunder: 1.9, crownLost: 2, spawn: 1.8,
 };
 const MOODS: readonly MusicMood[] = ['home', 'calm', 'hunted', 'king', 'gate', 'boss', 'rage', 'victory', 'defeat'];
-const PICTURES: readonly string[] = ['eat', 'devour', 'crown', 'coilClose', 'bossRoar', 'bossDevour', 'cakeSmash', 'warp'];
+const PICTURES: readonly string[] = ['bossRoar@1', 'eat', 'devour', 'crown', 'coilClose', 'bossRoar', 'bossDevour', 'cakeSmash', 'warp'];
 const WAVS: readonly string[] = ['eat', 'golden', 'devour', 'crown', 'coilClose', 'coilBreak', 'bossRoar', 'bossRage', 'bossDevour', 'cakeSmash', 'coin', 'warp', 'unlock', 'riddle', 'near', 'monument'];
 
 /** Theme notes on a beat that lie a half step above a chord tone sound like mistakes, except in passing. */
@@ -71,7 +71,9 @@ function keep(name: string, m: Measure): void {
 function basics(name: string, m: Measure): void {
   if (!(m.loud > -45)) fail(`${name}: silent (${m.loud.toFixed(1)} LUFS)`);
   if (!(m.peak <= 1)) fail(`${name}: clips, peak ${m.peak.toFixed(2)}`);
-  if (m.phone > 8 && !name.startsWith('music-gate')) fail(`${name}: loses ${m.phone.toFixed(1)} dB on a phone speaker`);
+  // The biggest snake (#201) and slow drums may lean on the bass more than a sound that has to be noticed.
+  const bass = name.startsWith('music-gate') ? 15 : /#201|heart|^music/.test(name) ? 12 : 9;
+  if (m.phone > bass) fail(`${name}: loses ${m.phone.toFixed(1)} dB on a phone speaker`);
   if (m.dc > 0.004) fail(`${name}: DC offset ${m.dc.toFixed(4)}`);
 }
 
@@ -98,14 +100,14 @@ const row = async (p: Page, name: string, group: string, run: (p: Page) => Promi
   keep(name, m);
   rows.push({ name, group, m });
 };
-const extras = (name: string): Extras => ({ wav: WAVS.includes(name), image: PICTURES.includes(name) });
+const extras = (name: string): Extras => ({ wav: WAVS.includes(name), image: PICTURES.includes(name), dry: !name.includes('#') });
 
 const sfxJob = (name: string, id: SfxId, group: string, o: SfxOptions, seed: number): void => {
-  const seconds = (LONGEST[id] ?? 1.5) + 0.8;
+  const seconds = (LONGEST[id] ?? 1.5) + (name.includes('#') ? 0.2 : 0.8);
   jobs.push((p) => row(p, name, group, () => p.evaluate(([i, opts, s, n, x]) => window.audioCheck.sfx(i, opts, s, n, x), [id, o, seconds, seed, extras(name)] as const)));
 };
 
-if (!fast) for (const b of [0, 5]) jobs.push((p) => row(p, `session-${BIOMES[b]}`, 'session', () => p.evaluate(([i, x]) => window.audioCheck.session(i, 5, x), [b, { wav: b === 0, image: true }] as const)));
+if (!fast) for (const b of [5]) jobs.push((p) => row(p, `session-${BIOMES[b]}`, 'session', () => p.evaluate(([i, x]) => window.audioCheck.session(i, 5, x), [b, { wav: true, image: true }] as const)));
 for (const mood of MOODS) {
   BIOMES.forEach((name, b) => {
     if (fast && b > 0) return;

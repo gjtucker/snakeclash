@@ -200,10 +200,10 @@ export class Heartbeat {
   private thump(t: number, g: number, rate: number): void {
     const src = this.ctx.createBufferSource();
     src.buffer = this.bank.drum('dum').buffer;
-    src.playbackRate.value = rate * (1.5 + this.rnd() * 0.06);
+    src.playbackRate.value = rate * (1.9 + this.rnd() * 0.06);
     const cut = this.ctx.createBiquadFilter();
     cut.type = 'lowpass';
-    cut.frequency.value = 900;
+    cut.frequency.value = 1500;
     const gain = this.ctx.createGain();
     gain.gain.value = g * (0.18 + this.level * 0.24);
     src.connect(cut).connect(gain).connect(this.mixer.sfx);

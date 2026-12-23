@@ -22,7 +22,7 @@ const THROATS: readonly Throat[] = [
   { f: 98, low: 460, high: 1150, flutter: 17, air: 1300 },
   { f: 88, low: 560, high: 1500, flutter: 28, air: 3200 },
   { f: 112, low: 420, high: 1050, flutter: 12, air: 900 },
-  { f: 56, low: 330, high: 820, flutter: 19, air: 600 },
+  { f: 56, low: 380, high: 900, flutter: 19, air: 600 },
 ];
 
 const FALLBACK: Throat = { f: 78, low: 340, high: 820, flutter: 23, air: 2400 };
@@ -32,12 +32,12 @@ function growl(v: Voice, h: Throat, at: number, dur: number, g: number, lift: nu
   const f = h.f * lift;
   v.growl({
     at, dur, g, a: Math.min(0.1, dur * 0.15),
-    pitch: [[0, f * 0.8], [dur * 0.22, f * 1.3], [dur * 0.55, f * 1.12], [dur, f * 0.55]],
+    pitch: [[0, f * 0.75], [dur * 0.22, f * 1.55], [dur * 0.55, f * 1.25], [dur, f * 0.5]],
     flutter: [h.flutter, 0.6],
     mouth: [[h.low * 0.7, h.low * 1.4, 2, 1.6], [h.high * 0.7, h.high * 1.35, 2.5, 1.7], [h.f * 1.6, h.f * 2, 1.2, 0.35]],
   });
   // Chest: a clean low tone under the rasp so it is felt on speakers that can, and implied on those that cannot.
-  v.tone({ at, dur, f: f * 0.75, to: f * 0.45, g: g * 0.26, a: 0.06, hold: dur * 0.35, wave: 'soft' });
+  v.tone({ at, dur, f: f * 1.05, to: f * 0.6, g: g * 0.2, a: 0.06, hold: dur * 0.35, wave: 'soft' });
 }
 
 /** What makes each boss itself, laid over the roar. */
@@ -81,7 +81,7 @@ function character(v: Voice, s: Shape, dur: number, g: number): void {
 export function bossRoar(v: Voice, s: Shape): void {
   growl(v, throat(s), 0, 1.75, 0.8, 1);
   character(v, s, 1.75, 0.8);
-  v.drum('kick', 0.9, 0, 0.6);
+  v.drum('kick', 0.7, 0, 0.8);
 }
 
 export function bossRage(v: Voice, s: Shape): void {
@@ -141,7 +141,7 @@ export function bossCrack(v: Voice, s: Shape): void {
 }
 
 export function bossHit(v: Voice, s: Shape): void {
-  v.tone({ dur: 0.45, f: 150 * v.tune, to: 42, bend: 0.12, g: 1, a: 0.002 });
+  v.tone({ dur: 0.4, f: 200 * v.tune, to: 58, bend: 0.12, g: 0.65, a: 0.002 });
   v.drum('wood', 1.1, 0, 0.6);
   v.drum('tek', 0.8, 0, 0.75);
   v.hiss({ dur: 0.16, g: 1.1, f: 1200, to: 450, q: 0.6 });
@@ -196,5 +196,5 @@ export function bossDevour(v: Voice, s: Shape): void {
   for (const d of [3, 5, 10]) horn(d, 1.46, 0.26, 0.2);
   for (const d of [0, 4, 7, 11, 14]) horn(d, 1.74, 1.35, 0.19);
   for (const at of [1.2, 1.46, 1.74]) v.drum('tom', 0.8, at, 0.75);
-  for (let i = 0; i < 14; i++) v.note(i % 3 ? 'glock' : 'glass', v.k([14, 11, 9, 7, 12, 16, 18][i % 7] ?? 7, 60), 0.26, 1.8 + i * 0.075 * v.vary(0.2), 0.4);
+  for (let i = 0; i < 14; i++) v.note(i % 3 ? 'glock' : 'glass', v.k([14, 11, 9, 7, 12, 16, 18][i % 7] ?? 7, 60), 0.26, 1.8 + i * 0.075 + v.rnd() * 0.025, 0.4);
 }

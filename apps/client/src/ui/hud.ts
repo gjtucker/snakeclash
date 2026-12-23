@@ -116,8 +116,9 @@ export class Hud {
     const left = r.phase === 'arena' ? r.arenaSeconds - r.clock : r.phase === 'boss' ? ARENA.bossSeconds - r.clock : r.phase === 'countdown' ? r.arenaSeconds : 0;
     setText(this.timer, r.phase === 'gate' ? 'Boss!' : `${Math.floor(Math.max(0, Math.ceil(left)) / 60)}:${String(Math.max(0, Math.ceil(left)) % 60).padStart(2, '0')}`);
     this.timer.className = 'hud-time' + (left < 10.5 && r.phase !== 'gate' ? ' hurry' : '');
-    const solo = r.cfg.mode === 'solo';
-    this.goal.style.display = this.goalText.style.display = solo && !fighting ? '' : 'none'; this.boss.style.display = fighting ? '' : 'none';
+    const solo = r.cfg.mode === 'solo', over = r.phase === 'over';
+    this.timer.style.display = over ? 'none' : '';
+    this.goal.style.display = this.goalText.style.display = solo && !fighting && !over ? '' : 'none'; this.boss.style.display = fighting ? '' : 'none';
     if (fighting) {
       const b = r.boss!, k = b.snake.size / r.bossRel;
       setText(this.bossName, r.bossDef.name); this.bossBar.style.width = `${Math.max(0, k * 100).toFixed(1)}%`; this.bossMark.style.left = `${Math.min(100, (me.size / r.bossRel) * 100).toFixed(1)}%`;
@@ -127,7 +128,7 @@ export class Hud {
       const k = me.size / r.bossRel; this.bar.style.width = `${Math.min(100, k * 100).toFixed(1)}%`; this.mark.style.left = '50%'; this.goal.classList.toggle('full', k >= 1); this.goal.classList.toggle('half', k >= 0.5);
       setText(this.goalText, `Boss ${shortNumber(r.bossRel * r.scale)}`);
     }
-    this.list.style.display = fighting || r.phase === 'gate' ? 'none' : ''; this.map.style.display = fighting ? 'none' : '';
+    this.list.style.display = fighting || r.phase === 'gate' || (over && solo) ? 'none' : ''; this.map.style.display = fighting || over ? 'none' : '';
     const crown = !solo; this.rank.length = 0;
     for (const s of r.snakes) if ((s.alive || crown) && (s.kind === 'bot' || s.kind === 'player') && s.name) this.rank.push(s);
     this.rank.sort(crown ? (a, b) => b.crownTime - a.crownTime || b.size - a.size : (a, b) => b.size - a.size);

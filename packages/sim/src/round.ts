@@ -1,11 +1,11 @@
 import {
-  ARENA, BIOMES, BOOSTER, BOT, BOSS, BOSSES, COIL, CONTACT, CROWN, DT, FOOD, RELAXED, RIDDLE, SNAKE,
+  ARENA, BIOMES, BOOSTER, BOT, BOSS, BOSSES, COIL, CONTACT, CROWN, DT, FOOD, RELAXED, RIDDLE, SNAKE, WORLD,
   type BiomeDef, type BossDef, type BossId, type ModifierId,
 } from '@snake/content';
 import { PI, Rng, TAU, clamp, datan2, dcos, dsin, wrap } from './dmath.ts';
 import { EventList } from './events.ts';
 import { Food, FoodKind } from './food.ts';
-import { arenaScale, biomeIndex, bossOf, bossRelative, botPower, clampWorld, modifierOf } from './formulas.ts';
+import { arenaScale, biomeIndex, bossOf, bossRelative, botPower, clampWorld, modifierOf, neededPower } from './formulas.ts';
 import { Grid } from './grid.ts';
 import { Snake, moveHead, plainMods, type BrainKind, type Mods, type MoveEnv, type Vec } from './snake.ts';
 import { BossBrain, HazardPool } from './boss.ts';
@@ -96,6 +96,8 @@ export class Round {
   private clusterTimer = 0;
   private introStep = 0;
   private readonly botGrowth: number;
+  /** food is a little leaner in high worlds */
+  private readonly thin: number;
   private readonly env: MoveEnv = { speed: 1, turn: 1, driftX: 0, driftY: 0, edge: ARENA.radius };
 
   constructor(cfg: RoundConfig) {
@@ -112,7 +114,7 @@ export class Round {
     this.arenaSeconds = cfg.arenaSeconds ?? (cfg.mode === 'crown' ? ARENA.crownSeconds : ARENA.seconds);
     this.food = new Food(ARENA.radius + 4);
     this.bodyGrid = new Grid(ARENA.radius + 4, 4, MAX_SEG);
-    this.botGrowth = botPower(this.world);
+    this.botGrowth = botPower(this.world); this.thin = Math.pow(neededPower(this.world), -WORLD.thinFood);
 
     const bots = cfg.bots ?? (cfg.mode === 'crown' ? Math.max(0, ARENA.crownRoom - cfg.players.length) : cfg.intro ? 11 : ARENA.bots);
     const total = cfg.players.length + bots;
@@ -129,7 +131,14 @@ export class Round {
       const s = this.snakes[i]!;
       const a = spin + (TAU * i) / Math.max(1, total);
       const r = cfg.mode === 'crown' ? ARENA.radius * (i % 2 ? 0.8 : 0.5) : i === 0 ? ARENA.radius * 0.45 : ARENA.radius * this.rng.range(0.3, 0.92);
-      if (i < cfg.players.length) this.spawnPlayer(s, a, r); else this.spawnBot(s, a, r, true);
+      if (i < cfg.players.length) { this.spawnPlayer(s, a, r); continue; }
+      this.spawnBot(s, a, r, true);
+      // Nobody starts in the player's lap.
+      const p = this.snakes[0]!;
+      for (let t = 0; t < 12 && cfg.mode === 'solo' && (s.x - p.x) ** 2 + (s.y - p.y) ** 2 < 19 * 19; t++) {
+        const b = this.rng.range(0, TAU), q = ARENA.radius * this.rng.range(0.3, 0.92);
+        s.place(dcos(b) * q, dsin(b) * q, wrap(b + PI));
+      }
     }
     this.makeZones();
     if (cfg.bossAt === undefined) {
@@ -184,7 +193,8 @@ export class Round {
     if (c.mode === 'crown') size = SNAKE.startSize;
     else if (first) size = SNAKE.startSize * (c.intro ? rng.range(0.4, 0.75) : 0.55 + 1.7 * rng.next() * rng.next() + rng.range(0, 0.3));
     else size = SNAKE.startSize * (BOT.respawnBase + (this.played / 60) * BOT.respawnGrow * rng.range(0.2, 1.6) * (c.intro ? 0.35 : 1));
-    s.mods = plainMods(); s.mods.all = c.mode === 'crown' ? 1 : this.botGrowth * BOT.growth;
+    const rival = s.id - c.players.length < BOT.rivals;
+    s.mods = plainMods(); s.mods.all = c.mode === 'crown' ? 1 : (rival ? Math.pow(neededPower(this.world), BOT.rivalExponent) : this.botGrowth) * BOT.growth;
     s.speedMul = 1; s.turnMul = 1;
     s.setSize(size, true); s.startSize = s.peak = size; s.kills = 0; s.crownTime = c.mode === 'crown' ? s.crownTime : 0;
     s.place(dcos(angle) * r, dsin(angle) * r, wrap(angle + PI + rng.range(-1, 1)));
@@ -217,7 +227,7 @@ export class Round {
 
   private scatterPellet(): void {
     const a = this.rng.range(0, TAU), r = (this.edge - 1.5) * Math.sqrt(this.rng.next());
-    this.food.add(dcos(a) * r, dsin(a) * r, FOOD.pelletValue, FoodKind.pellet, this.rng.int(256));
+    this.food.add(dcos(a) * r, dsin(a) * r, FOOD.pelletValue * this.thin, FoodKind.pellet, this.rng.int(256));
   }
 
   private spawnCluster(): void {
@@ -232,7 +242,7 @@ export class Round {
     const tint = rng.int(256);
     for (let i = 0; i < FOOD.clusterCount; i++) {
       const b = i * 2.399963, q = 0.75 * Math.sqrt(i);
-      this.food.add(x + dcos(b) * q, y + dsin(b) * q, FOOD.clusterValue, FoodKind.cluster, tint);
+      this.food.add(x + dcos(b) * q, y + dsin(b) * q, FOOD.clusterValue * this.thin, FoodKind.cluster, tint);
     }
   }
 
@@ -358,6 +368,24 @@ export class Round {
     const a = datan2(tmp.y, tmp.x), r = Math.sqrt(tmp.x * tmp.x + tmp.y * tmp.y);
     if (s.kind === 'player') { this.gen[s.id]!++; this.spawnPlayer(s, a, r); this.events.add('spawn', s.id, -1, s.x, s.y, s.size); }
     else this.spawnBot(s, a, r, false);
+  }
+
+  /** Online: hands a running slot to a person (fresh start in a quiet spot), or with null gives it back to a bot where it is. */
+  seat(id: number, p: PlayerSetup | null): void {
+    const s = this.snakes[id]!;
+    s.crownTime = 0; s.kills = 0; s.coils = 0; s.eaten = 0;
+    if (!p) {
+      s.kind = 'bot'; s.player = -1; s.name = 'Bot ' + id; s.brain = this.pickBrain(this.rng.next()); s.skill = this.rng.range(0.25, 0.8); s.thinkAt = this.tick;
+      return;
+    }
+    this.releaseCoil(s, 'none');
+    if (s.coiledBy >= 0) this.releaseCoil(this.snakes[s.coiledBy]!, 'none');
+    this.cfg.players[id] = p;
+    s.kind = 'player'; s.brain = 'none'; s.speedMul = 1; s.leaving = false; s.wantDash = s.dashing = false; s.respawn = 0;
+    s.stun = s.hurtFlash = s.bumpProtect = s.biteProtect = s.coilCooldown = 0;
+    this.gen[id]!++;
+    this.quietSpot(30);
+    this.spawnPlayer(s, datan2(tmp.y, tmp.x), Math.sqrt(tmp.x * tmp.x + tmp.y * tmp.y));
   }
 
   private setPhase(p: Phase): void { this.phase = p; this.clock = 0; this.events.add('phase'); }

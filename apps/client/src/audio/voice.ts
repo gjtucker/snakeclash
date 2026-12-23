@@ -148,6 +148,7 @@ export class Voice {
       const f = ctx.createBiquadFilter();
       f.type = 'lowpass';
       f.Q.value = 0.6;
+      f.frequency.automationRate = 'k-rate';
       f.frequency.setValueAtTime(o.lp, t);
       if (o.lpTo !== undefined) f.frequency.exponentialRampToValueAtTime(o.lpTo, t + o.dur);
       node = node.connect(f);
@@ -166,6 +167,7 @@ export class Voice {
     const f = ctx.createBiquadFilter();
     f.type = o.type ?? 'bandpass';
     f.Q.value = o.q ?? 0.8;
+    f.frequency.automationRate = 'k-rate';
     f.frequency.setValueAtTime(o.f, t);
     if (o.to !== undefined) f.frequency.exponentialRampToValueAtTime(o.to, t + o.dur);
     src.connect(f);
@@ -208,7 +210,7 @@ export class Voice {
     roughCut.type = 'lowpass';
     roughCut.frequency.value = 45;
     const depth = ctx.createGain();
-    depth.gain.value = 900;
+    depth.gain.value = 320;
     rough.connect(roughCut).connect(depth).connect(osc.detune);
     this.run(rough, t, o.dur, this.rnd() * 1.9);
     const sum = ctx.createGain();
@@ -216,6 +218,7 @@ export class Voice {
       const f = ctx.createBiquadFilter();
       f.type = 'bandpass';
       f.Q.value = q;
+      f.frequency.automationRate = 'k-rate';
       f.frequency.setValueAtTime(f0, t);
       f.frequency.exponentialRampToValueAtTime(f1, t + o.dur * 0.4);
       f.frequency.exponentialRampToValueAtTime(f0 * 0.8, t + o.dur);

@@ -9,7 +9,9 @@ export const WORLD = {
   /** arenaScale(N) = (bossSize(N) / bossBase) ^ exponent */
   arenaExponent: 0.84,
   /** How much of the boss's extra growth ordinary bots keep up with. 0 = none, 1 = all. */
-  botPowerExponent: 0.55,
+  botPowerExponent: 0.1,
+  /** food is worth neededPower(N) ^ -thinFood of its plain value: 26% less at the last world, nothing at the first */
+  thinFood: 0.1,
   worldsPerBiome: 5,
   warpFactor: 2,
   warpMaxPerWorld: 2,
@@ -51,11 +53,11 @@ export const CONTACT = {
   /** share of a severed tail that becomes food */
   severedFood: 0.35,
   knockSpeed: 13,
-  spawnProtect: 2,
+  spawnProtect: 3,
 } as const;
 
 export const COIL = {
-  windingToClose: 4.55,
+  windingToClose: 4.3,
   windingToShow: 2.1,
   reach: 8.5,
   minLength: 11,
@@ -74,7 +76,7 @@ export const CROWN = { takeRatio: 1.02 } as const;
 export const FOOD = {
   max: 900,
   pellets: 430,
-  pelletValue: 1.6,
+  pelletValue: 1.3,
   clusters: 7,
   clusterCount: 9,
   clusterValue: 4.6,
@@ -104,14 +106,16 @@ export const ARENA = {
 
 export const BOT = {
   /** ordinary bots grow slower than a player from the same food, so a round has room at the top */
-  growth: 0.4,
+  growth: 0.3,
+  /** this many bots keep up with the boss's extra growth, so high worlds still have someone to fear */
+  rivals: 2, rivalExponent: 1,
   /** scales how readily bots chase smaller snakes */
   greed: 0.35,
   /** share of each brain: grazer, hunter, coward, crown chaser; the rest are coilers */
   mix: [0.38, 0.14, 0.2, 0.14],
   /** respawn size grows with time: startSize x (respawnBase + minutes x respawnGrow x random) */
   respawnBase: 0.6,
-  respawnGrow: 1.3,
+  respawnGrow: 1,
 } as const;
 
 export const BOSS = {
@@ -121,10 +125,10 @@ export const BOSS = {
   enrageAt: 0.4,
   hitProtect: 1.25,
   weakPoints: 3,
-  recoverSeconds: 3.2,
+  recoverSeconds: 4.2,
   warnSeconds: 1.05,
   enragedWarnSeconds: 0.9,
-  roamSeconds: 0.8,
+  roamSeconds: 0.6,
   stunSeconds: 2.6,
   coilStunShare: 0.05,
   coilCooldown: 22,

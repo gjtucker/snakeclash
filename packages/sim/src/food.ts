@@ -17,6 +17,8 @@ export class Food {
   readonly pull = new Int16Array(this.cap).fill(-1);
   /** seconds since it appeared */
   readonly age = new Float32Array(this.cap);
+  /** counts reuses of a place in these arrays, so online play can tell a new piece from the old one */
+  readonly gen = new Uint8Array(this.cap);
   readonly grid: Grid;
   count = 0; golden = -1;
   private free: Int16Array = new Int16Array(this.cap); private freeN = 0;
@@ -29,7 +31,7 @@ export class Food {
     if (this.freeN === 0) return -1;
     const i = this.free[--this.freeN]!;
     this.x[i] = this.ox[i] = x; this.y[i] = this.oy[i] = y; this.value[i] = value; this.kind[i] = kind; this.tint[i] = tint;
-    this.alive[i] = 1; this.pull[i] = -1; this.age[i] = 0; this.count++;
+    this.alive[i] = 1; this.pull[i] = -1; this.age[i] = 0; this.gen[i]!++; this.count++;
     if (kind === FoodKind.golden) this.golden = i;
     return i;
   }

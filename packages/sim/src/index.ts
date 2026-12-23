@@ -9,3 +9,4 @@ export * from './boss.ts';
 export * from './ai.ts';
 export * from './round.ts';
 export * from './hash.ts';
+export * from './protocol.ts';

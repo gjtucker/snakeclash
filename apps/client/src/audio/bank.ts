@@ -228,7 +228,7 @@ export class Bank {
   /** A small wooden room with a soft, dark tail. */
   room(): AudioBuffer {
     const sr = this.ctx.sampleRate;
-    const n = Math.floor(sr * 1.3);
+    const n = Math.floor(sr * 1);
     const buf = this.ctx.createBuffer(2, n, sr);
     for (let ch = 0; ch < 2; ch++) {
       const d = buf.getChannelData(ch);
@@ -240,7 +240,7 @@ export class Bank {
         lp += cut * (this.rnd() * 2 - 1 - lp);
         hp += 0.025 * (lp - hp);
         const early = t < 0.03 ? 0.25 : 1;
-        d[i] = (lp - hp) * early * Math.exp(-t * 5.6) * Math.min(1, t / 0.004) * Math.min(1, (n - i) / (sr * 0.1));
+        d[i] = (lp - hp) * early * Math.exp(-t * 6) * Math.min(1, t / 0.004) * Math.min(1, (n - i) / (sr * 0.1));
       }
       for (const [ms, g] of [[7, 0.9], [13, 0.7], [19, 0.5], [29, 0.4]] as const) {
         const i = Math.floor(((ms + ch * 1.7) / 1000) * sr);

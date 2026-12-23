@@ -38,6 +38,7 @@ function pop(v: Voice, at: number, f: number, g: number): void {
 /** a swallow: the throat closes, drops, and lets go with a wet blip */
 function gulp(v: Voice, at: number, f: number, g: number, dur: number): void {
   v.tone({ at, f: f * 2.4, to: f * 0.55, bend: dur * 0.75, dur, g, a: 0.008, hold: dur * 0.25, wave: 'soft' });
+  v.tone({ at, f: f * 4.8, to: f * 1.5, bend: dur * 0.7, dur: dur * 0.9, g: g * 0.55, a: 0.012, hold: dur * 0.2, wave: 'soft' });
   v.tone({ at: at + dur * 0.62, f: f * 0.8, to: f * 2.1, bend: 0.07, dur: 0.13, g: g * 0.7, a: 0.006 });
   v.hiss({ at, dur: dur * 0.9, g: g * 0.9, f: f * 8, to: f * 3, q: 2.5, a: 0.02 });
 }
@@ -90,7 +91,7 @@ export const EFFECTS: Record<SfxId, Effect> = {
       v.crumbs(4, 0, 0.09, 0.4, 700 * d, 2600 * d);
       gulp(v, 0.05, 150 * d * v.tune, 0.85, 0.34);
       gulp(v, 0.36, 105 * d * v.tune, 0.5, 0.24);
-      v.drum('dum', 0.8, 0.05, 0.85 * d);
+      v.drum('dum', 0.55, 0.05, 0.95 * d);
       v.note('marimba', v.k(0, 48), 0.4, 0.06);
       v.note('marimba', v.k(4, 48), 0.32, 0.12);
       v.note('marimba', v.k(7, 48), 0.36, 0.18);
@@ -101,7 +102,7 @@ export const EFFECTS: Record<SfxId, Effect> = {
     make(v) {
       v.hiss({ dur: 0.09, g: 0.5, f: 800, q: 0.7 });
       gulp(v, 0.04, 120 * v.tune, 0.85, 0.42);
-      v.drum('dum', 0.7, 0.04, 0.7);
+      v.drum('dum', 0.45, 0.04, 0.85);
       // Down, down, and a small hop up at the end: cheer up, try again.
       v.note('kalimba', v.k(4, 60), 0.42, 0.42);
       v.note('kalimba', v.k(2, 60), 0.42, 0.6);
@@ -310,8 +311,8 @@ export const EFFECTS: Record<SfxId, Effect> = {
     make(v) {
       v.note('marimba', v.k(3, 55), 0.7);
       v.note('marimba', v.k(1, 55), 0.7, 0.17);
-      v.tone({ f: v.hz(3, 55), dur: 0.16, g: 0.28, a: 0.015, hold: 0.08, wave: 'reed', lp: 1300 });
-      v.tone({ at: 0.17, f: v.hz(1, 55), to: v.hz(0, 55), bend: 0.36, dur: 0.42, g: 0.3, a: 0.02, hold: 0.2, wave: 'reed', lp: 1000, vib: [6.5, 45] });
+      v.tone({ f: v.hz(3, 55), dur: 0.16, g: 0.32, a: 0.015, hold: 0.08, wave: 'reed', lp: 2400 });
+      v.tone({ at: 0.17, f: v.hz(1, 55), to: v.hz(0, 55), bend: 0.36, dur: 0.42, g: 0.34, a: 0.02, hold: 0.2, wave: 'reed', lp: 2400, vib: [6.5, 45] });
     },
   },
   cake: {
@@ -358,8 +359,8 @@ export const EFFECTS: Record<SfxId, Effect> = {
     make(v) {
       v.hiss({ dur: 0.07, g: 1.1, f: 2600, to: 1200, q: 0.5, color: 'white', a: 0.001 });
       v.crumbs(5, 0.02, 0.18, 0.6, 700, 3000);
-      v.hiss({ at: 0.03, dur: 1.05, g: 1.8, a: 0.03, f: 480, to: 150, q: 0.6, type: 'lowpass', am: [9, 0.5] });
-      v.tone({ dur: 0.5, f: 85, to: 40, g: 0.7, a: 0.004 });
+      v.hiss({ at: 0.03, dur: 1.05, g: 1.5, a: 0.03, f: 480, to: 150, q: 0.6, type: 'lowpass', am: [9, 0.5] });
+      v.tone({ dur: 0.5, f: 100, to: 48, g: 0.35, a: 0.004 });
     },
   },
   hazardShard: {
@@ -373,7 +374,7 @@ export const EFFECTS: Record<SfxId, Effect> = {
   hazardSlam: {
     prio: 2, gap: 0.08, max: 3, room: 0.3, drive: 0.9, duck: [0.55, 0.3],
     make(v) {
-      v.tone({ dur: 0.42, f: 130 * v.tune, to: 44, bend: 0.1, g: 1, a: 0.002 });
+      v.tone({ dur: 0.36, f: 190 * v.tune, to: 60, bend: 0.1, g: 0.65, a: 0.002 });
       v.drum('wood', 1.1, 0, 0.55);
       v.drum('tek', 0.9, 0, 0.7);
       v.hiss({ dur: 0.14, g: 1.1, f: 1100, to: 450, q: 0.6 });

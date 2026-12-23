@@ -252,7 +252,7 @@ function picture(buf: AudioBuffer, label: string): string {
   return c.toDataURL('image/png').split(',')[1] ?? '';
 }
 
-export interface Extras { wav?: boolean; image?: boolean }
+export interface Extras { wav?: boolean; image?: boolean; /** also render without the room, to look for clicks */ dry?: boolean }
 
 function finish(buf: AudioBuffer, dry: AudioBuffer | null, label: string, x: Extras): Measure {
   const m = measure(buf, dry);
@@ -264,7 +264,7 @@ function finish(buf: AudioBuffer, dry: AudioBuffer | null, label: string, x: Ext
 const api = {
   async sfx(id: SfxId, o: SfxOptions, seconds: number, seed: number, x: Extras): Promise<Measure> {
     const cue: Cue[] = [[LEAD_IN, (e) => e.play(id, o)]];
-    const [wet, dry] = await Promise.all([render(LEAD_IN + seconds, seed, false, cue), render(LEAD_IN + seconds, seed, true, cue)]);
+    const [wet, dry] = await Promise.all([render(LEAD_IN + seconds, seed, false, cue), x.dry ? render(LEAD_IN + seconds, seed, true, cue) : null]);
     const m = finish(wet, dry, id, x);
     m.duration -= LEAD_IN;
     m.dryEnd -= LEAD_IN;
@@ -322,10 +322,6 @@ const api = {
     let sum = 0;
     for (const seed of [1, 2, 3]) sum += measure(await render(3.6, seed, false, [[LEAD_IN, (e) => e.play(id as SfxId, { voice: n })]], open), null).loud / 3;
     return sum;
-  },
-
-  async probe(mood: MusicMood, biome: number, o: EngineOptions): Promise<void> {
-    await render(20, 1, false, [[0, (e) => e.setMusic(mood, biome)]], o, 0.25);
   },
 
   /** worst tuning error of each instrument, in cents */

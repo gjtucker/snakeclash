@@ -323,14 +323,14 @@ class Deck {
   }
 
   private drone(t: number, dur: number): void {
-    const root = fold(this.root, 31);
+    const root = fold(this.root, 34);
     const o = { attack: this.bar === 0 ? 0.7 : dur * 0.3, release: dur * 0.3, cut: 260, detune: 9 };
-    this.hold('brass', root, t, dur * 1.1, 0.3, 'drone', o);
+    this.hold('brass', root, t, dur * 1.1, 0.24, 'drone', o);
     this.hold('soft', root + 12, t, dur * 1.1, 0.3, 'drone', { ...o, cut: 700, detune: 14 });
-    this.hold('accordion', root + 19, t, dur * 1.1, 0.1, 'drone', { ...o, cut: 420, detune: 12 });
+    this.hold('accordion', root + 19, t, dur * 1.1, 0.2, 'drone', { ...o, cut: 1000, detune: 12 });
     // Far away, something heavy takes its time.
     for (const at of [0.25, 0.5, 0.75]) this.hit('tom', 'drone', t + dur * at, 0.5, 0.5);
-    this.pluck('glass', root + 49, t + dur * 0.38, 0.14, 'drone', 2);
+    this.pluck('glass', root + 49, t + dur * 0.38, 0.3, 'drone', 2);
   }
 
   private drums(lines: readonly DrumLine[], layer: Layer, t: number, s: number): void {
@@ -417,9 +417,15 @@ class Deck {
     cut.type = 'lowpass';
     cut.Q.value = 0.4;
     // Breath: the tone opens after the attack and settles.
-    cut.frequency.setValueAtTime(o.cut * 0.6, t);
-    cut.frequency.linearRampToValueAtTime(o.cut * 1.15, t + o.attack * 1.5);
-    cut.frequency.setTargetAtTime(o.cut * 0.85, t + o.attack * 1.5, 0.2);
+    if (layer === 'pad' || layer === 'drone') {
+      cut.frequency.value = o.cut;
+    } else {
+      // Once per block is plenty here and far cheaper than once per sample.
+      cut.frequency.automationRate = 'k-rate';
+      cut.frequency.setValueAtTime(o.cut * 0.6, t);
+      cut.frequency.linearRampToValueAtTime(o.cut * 1.15, t + o.attack * 1.5);
+      cut.frequency.linearRampToValueAtTime(o.cut * 0.85, t + o.attack * 1.5 + 0.4);
+    }
     const end = t + Math.max(dur, o.attack + 0.02);
     env.gain.setValueAtTime(0, t);
     env.gain.linearRampToValueAtTime(level, t + o.attack);

@@ -158,8 +158,8 @@ export class BossBrain {
     }
     r.events.add('bossSplit', b.id, -1, b.x, b.y);
   }
-  /** One weak point always rests, so finding the glowing ones matters. */
-  private open(all = false): void { const rest = this.attacksDone % this.weak.length; this.weak.forEach((w, i) => { w.open = all || i !== rest; }); }
+  /** Once it rages, one weak point always rests, so finding the glowing ones matters. */
+  private open(all = false): void { const rest = this.attacksDone % this.weak.length; this.weak.forEach((w, i) => { w.open = all || !this.raging || i !== rest; }); }
   private close(): void { for (const w of this.weak) w.open = false; }
 
   private startAttack(r: Round): void {
@@ -193,7 +193,7 @@ export class BossBrain {
     switch (a) {
       case 'charge': {
         const w = W * (this.rep > 1 ? 0.72 : 1), run = 1.0, since = t - (this.nextAt - w - run - 0.15);
-        every(2 + more, 0, 0.001, () => {
+        every(3 + more, 0, 0.001, () => {
           this.aim = toP; const ww = W * (this.rep > 0 ? 0.72 : 1);
           hz.add('line', a, { x: b.x, y: b.y, ang: toP, len: 66, w: b.radius, warn: ww, life: 0.2, soft: true });
           this.nextAt += ww + run + 0.15; if (this.rep > 0) r.events.add('bossWarn', b.id, -1, b.x, b.y, ww, 2);
@@ -215,10 +215,10 @@ export class BossBrain {
       case 'shards':
         this.speed = 2;
         every(3 + more, 0.8, W + 0.9, (k) => {
-          const n = 7 + more * 2;
+          const n = 5 + more * 2;
           for (let i = 0; i < n; i++) {
-            const g = toP + (i - (n - 1) / 2 + (k % 2 ? 0.5 : 0)) * 0.27;
-            hz.add('shot', a, { x: b.x, y: b.y, r: 0.75, ang: g, warn: k ? 0.7 : W, life: 3.6, vx: dcos(g) * 15, vy: dsin(g) * 15 });
+            const g = toP + (i - (n - 1) / 2 + (k % 2 ? 0.5 : 0)) * 0.36;
+            hz.add('shot', a, { x: b.x, y: b.y, r: 0.75, ang: g, warn: k ? 0.7 : W, life: 3.6, vx: dcos(g) * 13, vy: dsin(g) * 13 });
           }
         });
         break;
@@ -226,13 +226,13 @@ export class BossBrain {
         this.speed = 0;
         every(1, 0, W + 3.5, () => {
           const s = rng.chance(0.5) ? 1 : -1;
-          for (let i = 0; i < 2 + more; i++) hz.add('line', a, { x: b.x, y: b.y, ang: toP + 0.8 * s + (TAU * i) / (2 + more), len: 70, w: 0.8, warn: W + 0.2, life: 3.2, spin: -s * (rage ? 0.6 : 0.5) });
+          for (let i = 0; i < 2 + more; i++) hz.add('line', a, { x: b.x, y: b.y, ang: toP + 0.8 * s + (TAU * i) / (2 + more), len: 70, w: 0.8, warn: W + 0.2, life: 3.2, spin: -s * (rage ? 0.5 : 0.42) });
         });
         break;
       case 'vines':
-        every(2 + more, 2.0, W + 2.3, () => {
+        every(2 + more, 2.5, W + 2.7, () => {
           const q = inside(p.x, p.y, 8);
-          hz.add('ring', a, { x: q.x, y: q.y, r: 13, w: 0.75, warn: W, life: 2.0, grow: -5.6, gapA: p.heading + rng.range(-1.7, 1.7), gapW: rage ? 0.5 : 0.6, gapN: 1 });
+          hz.add('ring', a, { x: q.x, y: q.y, r: 13, w: 0.75, warn: W, life: 2.5, grow: -4.5, gapA: p.heading + rng.range(-1.7, 1.7), gapW: rage ? 0.62 : 0.75, gapN: 1 });
         });
         break;
       case 'mortar':
@@ -240,7 +240,7 @@ export class BossBrain {
           for (let i = 0; i < 6; i++) {
             const g = rng.range(0, TAU), d = i ? rng.range(5, 15) : 0, q = inside((k % 2 ? p.x : px) + dcos(g) * d, (k % 2 ? p.y : py) + dsin(g) * d, 2);
             hz.add('circle', a, { x: q.x, y: q.y, r: 2.7, warn: W + 0.1, life: 0.3 });
-            if (i < 3) hz.add('pool', a, { x: q.x, y: q.y, r: 1.9, warn: W + 0.4, life: 3.2 });
+            if (i > 0 && i < 3) hz.add('pool', a, { x: q.x, y: q.y, r: 1.8, warn: W + 0.4, life: 2.6 });
           }
         });
         break;
@@ -248,7 +248,7 @@ export class BossBrain {
         this.speed = r.bossDef.speed * 0.8;
         every(1, 0, W + 4.9, () => {
           const n = 3 + more, s = rng.chance(0.5) ? 1 : -1, off = datan2(p.y, p.x) + PI / n;
-          for (let i = 0; i < n; i++) hz.add('line', a, { x: 0, y: 0, ang: off + (TAU * i) / n, len: ARENA.bossRadius, w: 1.0, warn: W + 0.3, life: 4.6, spin: s * (rage ? 0.55 : 0.46) });
+          for (let i = 0; i < n; i++) hz.add('line', a, { x: 0, y: 0, ang: off + (TAU * i) / n, len: ARENA.bossRadius, w: 1.0, warn: W + 0.3, life: 4.6, spin: s * (rage ? 0.48 : 0.4) });
         });
         break;
       case 'pistons':
@@ -258,15 +258,15 @@ export class BossBrain {
           const c = dcos(this.aim), s = dsin(this.aim), R = ARENA.bossRadius, w = R / 4;
           for (let i = k % 2; i < 8; i += 2) {
             const o = -R + w * (i + 0.5);
-            hz.add('line', a, { x: -c * R - s * o, y: -s * R + c * o, ang: this.aim, len: R * 2, w: w * 0.42, warn: k ? 1.05 : W, life: 0.35 });
+            hz.add('line', a, { x: -c * R - s * o, y: -s * R + c * o, ang: this.aim, len: R * 2, w: w * 0.37, warn: k ? 1.1 : W, life: 0.35 });
           }
         });
         break;
       case 'lightning':
         every(3 + more, 0.85, W + 0.5, (k) => {
-          for (let i = 0; i < 8; i++) {
+          for (let i = 0; i < 7; i++) {
             const g = rng.range(0, TAU), d = i ? rng.range(5, 20) : 0, q = inside((k ? px : p.x) + dcos(g) * d, (k ? py : p.y) + dsin(g) * d, 1);
-            hz.add('circle', a, { x: q.x, y: q.y, r: 2.9, warn: W, life: 0.25 });
+            hz.add('circle', a, { x: q.x, y: q.y, r: 2.6, warn: W, life: 0.25 });
           }
         });
         break;
@@ -274,19 +274,19 @@ export class BossBrain {
         this.speed = 1;
         const d = Math.max(1, Math.sqrt((p.x - b.x) ** 2 + (p.y - b.y) ** 2));
         if (t > W) { this.pullX += ((p.x - b.x) / d) * 2.6; this.pullY += ((p.y - b.y) / d) * 2.6; }
-        every(3 + more, 1.05, W + 2.6, () => hz.add('ring', a, { x: b.x, y: b.y, r: 2, w: 0.7, warn: W, life: 3.2, grow: 12.5, gapA: toP + rng.range(-0.9, 0.9), gapW: 0.42, gapN: 3 }));
+        every(3 + more, 1.05, W + 2.6, () => hz.add('ring', a, { x: b.x, y: b.y, r: 2, w: 0.7, warn: W, life: 3.2, grow: 11, gapA: toP + rng.range(-0.9, 0.9), gapW: 0.52, gapN: 3 }));
         break;
       }
       case 'lava':
-        this.speed = t < W ? 2 : r.bossDef.speed * 1.75;
+        this.speed = t < W ? 2 : r.bossDef.speed * 1.25;
         this.aim = toP;
         if (this.rep === 0) { this.rep = 1; hz.add('circle', a, { x: b.x, y: b.y, r: 4, warn: W, life: 0.2, soft: true }); this.nextAt = W; }
-        if (t >= this.nextAt && t < W + 3.4) { this.nextAt += 0.17; hz.add('pool', a, { x: b.x, y: b.y, r: 1.7, warn: 0.45, life: 5 + more }); }
+        if (t >= this.nextAt && t < W + 3.4) { this.nextAt += 0.17; hz.add('pool', a, { x: b.x, y: b.y, r: 1.7, warn: 0.5, life: 3.6 + more }); }
         if (t > W + 3.5) this.finishAttack(r);
         break;
       case 'meteors':
         every(3 + more, 0.95, W + 0.7, (k) => {
-          for (let i = 0; i < 6; i++) {
+          for (let i = 0; i < 5; i++) {
             const g = rng.range(0, TAU), d = i ? rng.range(5, 17) : 0, q = inside((k ? px : p.x) + dcos(g) * d, (k ? py : p.y) + dsin(g) * d, 2);
             hz.add('circle', a, { x: q.x, y: q.y, r: i ? rng.range(2.2, 3.6) : 3.2, warn: W + 0.15, life: 0.35 });
           }
@@ -341,7 +341,7 @@ export class BossBrain {
       }
     }
     const rushing = this.state === 'attack' && ((this.attack === 'charge' && this.speed > 20) || this.attack === 'lava') && dist < 14;
-    if (rushing || (dist === 0 && !this.exposed) || r.modifier === 'thorned') { this.hurt(r, h, nx, ny); return; }
+    if (rushing || (dist === 0 && !this.exposed) || (r.modifier === 'thorned' && !this.exposed)) { this.hurt(r, h, nx, ny); return; }
     h.x = bx + nx * (h.radius * 0.82 + this.snake.radiusAt(dist) * 0.9); h.y = by + ny * (h.radius * 0.82 + this.snake.radiusAt(dist) * 0.9);
     const dot = dcos(h.heading) * nx + dsin(h.heading) * ny;
     if (dot < 0) h.heading = datan2(dsin(h.heading) - dot * ny * 1.1, dcos(h.heading) - dot * nx * 1.1);

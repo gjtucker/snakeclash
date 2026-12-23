@@ -1,22 +1,21 @@
 import '@fontsource/bagel-fat-one/latin-400.css';
 import '@fontsource-variable/figtree/wght.css';
 import './ui/style.css';
-import { SKINS } from '@snake/content';
+import './ui/menus.css';
+import { GAME_TITLE } from '@snake/content';
 import { GameAudio } from './audio/index.ts';
-import { GameView } from './render/view.ts';
-import { Hud } from './ui/hud.ts';
-import { Input } from './game/input.ts';
-import { Session } from './game/session.ts';
+import { App } from './app/app.ts';
+import { SaveStore, safeStorage } from './save/store.ts';
+
+document.title = GAME_TITLE;
 const canvas = document.querySelector<HTMLCanvasElement>('#view')!, ui = document.querySelector<HTMLElement>('#ui')!;
-const q = new URLSearchParams(location.search);
-const view = new GameView(canvas, (q.get('quality') as 'low' | 'medium' | 'high') ?? 'medium'), hud = new Hud(), audio = new GameAudio(), input = new Input(canvas);
-input.bindDashButton(hud.dash); ui.append(hud.root);
-const fit = (): void => view.resize(innerWidth, innerHeight); addEventListener('resize', fit); fit();
-addEventListener('pointerdown', () => audio.unlock());
-const n = (k: string, d: number): number => Number(q.get(k) ?? d);
-const s = new Session({ view, hud, audio, input, buzz: () => {} }, { seed: n('seed', 7), world: n('world', 1), mode: 'solo', players: [{ name: 'You', skin: q.get('skin') ?? 'pip', pilot: q.has('autoplay') ? n('autoplay', 0.6) : undefined }], botSkins: SKINS.map((x) => x.id), bossAt: q.has('q') ? n('q', 0.6) * 1200 : undefined, biome: q.has('biome') ? n('biome', 0) : undefined }, null, () => location.reload());
-s.speed = n('speed', 1); s.frozen = q.has('freeze');
-(window as unknown as { __game: unknown }).__game = { s, view, advance(k: number) { for (let i = 0; i < k; i++) s.step(); } };
-let last = performance.now();
-const loop = (t: number): void => { const dt = Math.min(0.1, (t - last) / 1000); last = t; s.frame(dt); audio.update(t / 1000); requestAnimationFrame(loop); };
-requestAnimationFrame(loop);
+function begin(): void {
+  const app = new App(canvas, ui, new GameAudio(), new SaveStore(safeStorage()));
+  let last = performance.now();
+  const loop = (t: number): void => { requestAnimationFrame(loop); const dt = Math.min(0.1, Math.max(0, (t - last) / 1000)); last = t; app.frame(t / 1000, dt); };
+  if (__HOOKS__) void import('./app/hooks.ts').then((m) => { m.install(app); requestAnimationFrame(loop); }); else { app.start(); requestAnimationFrame(loop); }
+}
+try { begin(); } catch (e) {
+  // No WebGL2: say so instead of showing an empty page.
+  console.warn(e); ui.innerHTML = '<div class="nogl"><h1></h1><p>This browser cannot draw the game. Try a newer browser, or turn on hardware graphics.</p></div>'; ui.querySelector('h1')!.textContent = GAME_TITLE;
+}

@@ -34,6 +34,8 @@ export class SnakeRenderer {
   /** head transforms of the last frame, for crowns, trails and labels: x, height, y, heading, radius per slot */
   readonly headX = new Float32Array(MAX_ROWS); readonly headY = new Float32Array(MAX_ROWS); readonly headZ = new Float32Array(MAX_ROWS); readonly headA = new Float32Array(MAX_ROWS);
   readonly shown = new Uint8Array(MAX_ROWS);
+  /** texture row of each slot this frame, -1 when it is not drawn */
+  readonly rowOf = new Int8Array(MAX_ROWS).fill(-1);
   private readonly spine: Float32Array; private readonly tex: THREE.DataTexture;
   private readonly body: THREE.Mesh; private readonly geo: THREE.InstancedBufferGeometry;
   private readonly data: Float32Array; private readonly dataTex: THREE.DataTexture;
@@ -88,13 +90,13 @@ export class SnakeRenderer {
     let row = 0;
     for (let i = 0; i < snakes.length && i < MAX_ROWS; i++) {
       const s = snakes[i]!, f = this.faces[i]!;
-      this.shown[i] = 0;
+      this.shown[i] = 0; this.rowOf[i] = -1;
       if (f.gen !== gen[i]) { f.gen = gen[i]!; f.reset(); f.lastHeading = s.heading; }
       if (!s.alive || s.hidden) continue;
       this.animate(s, f, snakes, o);
       const reach = o.range + s.length;
       if ((s.x - o.cx) ** 2 + (s.y - o.cy) ** 2 > reach * reach) continue;
-      if (this.writeSpine(s, f, row, o)) { this.writeInstance(s, f, row, o); this.shown[i] = 1; row++; }
+      if (this.writeSpine(s, f, row, o)) { this.writeInstance(s, f, row, o); this.shown[i] = 1; this.rowOf[i] = row; row++; }
     }
     this.geo.instanceCount = row;
     this.body.visible = row > 0;
@@ -107,6 +109,16 @@ export class SnakeRenderer {
       b.mesh.instanceMatrix.needsUpdate = true;
       b.rows.needsUpdate = true;
     }
+  }
+
+  /** Drawn body of a slot at t (0 = neck, 1 = tail tip): x, height, z, thickness factor, direction toward the head (x, z). */
+  bodyAt(slot: number, t: number, out: Float32Array): boolean {
+    const row = this.rowOf[slot]!; if (row < 0) return false;
+    const f = Math.max(0, Math.min(SPINE_N - 1.001, t * (SPINE_N - 1))), i = Math.floor(f), k = f - i, a = (row * SPINE_N + i) * 4, sp = this.spine;
+    for (let j = 0; j < 4; j++) out[j] = sp[a + j]! + (sp[a + 4 + j]! - sp[a + j]!) * k;
+    const p = Math.max(0, i - 1), n = Math.min(SPINE_N - 1, i + 2), dx = sp[(row * SPINE_N + p) * 4]! - sp[(row * SPINE_N + n) * 4]!, dz = sp[(row * SPINE_N + p) * 4 + 2]! - sp[(row * SPINE_N + n) * 4 + 2]!, l = Math.sqrt(dx * dx + dz * dz) || 1;
+    out[4] = dx / l; out[5] = dz / l;
+    return true;
   }
 
   private animate(s: Snake, f: Face, all: readonly Snake[], o: DrawOptions): void {

@@ -1,10 +1,11 @@
 import { DT, RIDDLES, ANSWER_ICONS, type RiddleDef } from '@snake/content';
-import { Round, type RoundConfig, type Outcome } from '@snake/sim';
+import { Round, type RoundConfig, type Outcome, type SimEvent } from '@snake/sim';
 import type { GameAudio, MusicMood } from '../audio/index.ts';
 import type { GameView } from '../render/view.ts';
 import type { Hud } from '../ui/hud.ts';
 import type { Input } from './input.ts';
 import { Tempo, playEvent, type FxContext } from './effects.ts';
+import { newTally } from './progress.ts';
 
 export interface SessionDeps { view: GameView; hud: Hud; audio: GameAudio; input: Input; buzz: (ms: number | number[]) => void }
 export interface RiddlePick { def: RiddleDef; /** order[i] = which answer wave snake i carries */ order: number[] }
@@ -17,6 +18,8 @@ export class Session {
   readonly riddle: RiddlePick | null;
   paused = false; frozen = false; speed = 1;
   steps = 0;
+  readonly tally = newTally();
+  private riddleShown = '';
   private acc = 0; private readonly ctx: FxContext; private readonly inputs = [{ angle: Number.NaN, dash: false }]; private readonly p = { x: 0, y: 0, ok: true };
   private overFor = 0; private done = false; private wasPhase = ''; private hinted = new Set<string>();
   private readonly d: SessionDeps; private readonly onOver: (o: Outcome, r: Round) => void;
@@ -31,17 +34,26 @@ export class Session {
   step(): void {
     const r = this.round, i = this.d.input.poll();
     this.inputs[0] = i; r.step(this.inputs); this.steps++;
-    for (let k = 0; k < r.events.count; k++) { const e = r.events.items[k]!; playEvent(e, r, this.ctx); this.onEvent(e.type); }
+    for (let k = 0; k < r.events.count; k++) { const e = r.events.items[k]!; playEvent(e, r, this.ctx); this.onEvent(e.type); this.count(e); }
+    this.tally.bestCombo = Math.max(this.tally.bestCombo, r.snakes[0]!.combo); this.showRiddle();
+  }
+  private count(e: SimEvent): void {
+    if (e.type === 'bossStun') this.tally.bossStuns++; if (e.a !== 0) return; const t = this.tally;
+    switch (e.type) { case 'crown': t.crowns++; break; case 'coilClose': if (e.b >= 0 && this.round.snakes[e.b]!.size >= this.round.snakes[0]!.size * 3) t.bigCoils++; break; case 'coilBreak': t.escapes++; break; case 'near': t.nears++; break; case 'bump': t.bumps++; break; case 'dash': t.dashes++; break; default: }
+  }
+  private showRiddle(): void {
+    if (!this.riddle) return; const r = this.round, st = r.phase !== 'arena' ? 'off' : r.riddleState === 'reading' ? 'read' : r.riddleState === 'wave' ? (r.riddleClock < 3 ? 'read' : 'pick') : 'off';
+    if (st !== this.riddleShown) { this.riddleShown = st; this.d.hud.showRiddle(this.riddle.def, this.riddle.order, st as 'read'); }
   }
   private onEvent(t: string): void {
     const { hud, audio } = this.d, r = this.round;
     if (t === 'phase' && r.phase !== this.wasPhase) {
       this.wasPhase = r.phase;
-      if (r.phase === 'arena') { audio.play('go'); }
+      if (r.phase === 'arena') audio.play('go');
+      if (r.phase === 'over' && r.cfg.mode === 'crown') { let best = r.snakes[0]!; for (const x of r.snakes) if (x.crownTime > best.crownTime) best = x; hud.say(best.id === 0 ? 'You win!' : `${best.name} wins!`, 'gold', 2, 'Longest with the crown'); }
       if (r.phase === 'gate') { hud.say('Something is coming...', 'bad', 3, `World ${r.world.toLocaleString('en-US')}`); this.d.view.addShake(0.6); }
     }
     if (t === 'bossEnter') hud.say(r.bossDef.name, 'bad', 2.6, r.bossDef.title);
-    if (this.riddle) { if (t === 'riddle') hud.showRiddle(this.riddle.def, this.riddle.order, 'read'); else if (t === 'riddleWave') setTimeout(() => { if (r.riddleState === 'wave') hud.showRiddle(this.riddle!.def, this.riddle!.order, 'pick'); }, 3000); else if (t === 'riddleRight' || t === 'riddleWrong' || t === 'riddleGone' || (t === 'phase' && r.phase !== 'arena')) hud.showRiddle(this.riddle.def, [], 'off'); }
   }
   /** One short line, once, and only if the player has not done it yet. */
   hint(id: string, text: string): void { if (!this.hinted.has(id)) { this.hinted.add(id); this.d.hud.tip(text); } }
@@ -55,7 +67,7 @@ export class Session {
       let n = 0; const cap = MAX_CATCH_UP * Math.max(1, this.speed);
       while (this.acc >= DT && n < cap) { this.step(); this.acc -= DT; n++; }
       if (this.acc > DT) this.acc = 0;
-      if (r.phase === 'over' && !this.done) { this.overFor += dt; if (this.overFor > (r.outcome!.win ? 2.6 : 1.5) / Math.max(1, this.speed)) { this.done = true; this.d.input.enabled = false; this.onOver(r.outcome!, r); } }
+      if (r.phase === 'over' && !this.done) { this.overFor += dt; if (this.overFor > (r.outcome!.win ? 2.6 : 1.4) / Math.max(1, this.speed)) { this.done = true; this.d.input.enabled = false; this.onOver(r.outcome!, r); } }
     }
     const alpha = this.paused || this.frozen ? 1 : Math.min(1, this.acc / DT), me = r.snakes[0]!;
     view.render(alpha, this.paused ? 0 : dt * (t.slowFor > 0 ? Math.max(0.35, t.slow) : 1));
@@ -66,6 +78,7 @@ export class Session {
     audio.setDash(me.alive && me.dashing && !this.paused, Math.min(1, me.radius / 2));
     audio.setCoilTension(me.alive && !this.paused ? (me.coilTarget >= 0 ? 0.55 + 0.45 * Math.min(1, me.coilTime) : me.coiledBy >= 0 ? 0.8 : me.winding * 0.5) : 0);
   }
+  dispose(): void { this.d.audio.setDash(false, 0); this.d.audio.setCoilTension(0); this.d.input.enabled = false; }
   private mood(): MusicMood {
     const r = this.round;
     if (r.phase === 'over') return r.outcome!.win ? 'victory' : 'defeat';

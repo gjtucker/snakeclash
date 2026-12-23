@@ -65,7 +65,7 @@ function forage(r: Round, s: Snake): void {
         const w = ((1 - d / V) ** 2) * (0.45 + facing) * (s.brain === 'coward' ? 1.5 : 1);
         fx -= (ox / d) * w; fy -= (oy / d) * w; fear += w; if (d < closest) closest = d;
       } else if (s.size >= seen * CONTACT.devourRatio && o.spawnProtect <= 0) {
-        const greed = pilot ? 0.8 + 0.3 * k : BOT.greed * (s.brain === 'hunter' ? 2 : s.brain === 'crown' ? 1.2 : 0.5);
+        const greed = pilot ? 0.25 + 0.95 * k : BOT.greed * (s.brain === 'hunter' ? 2 : s.brain === 'crown' ? 1.2 : 0.5);
         const sc = (greed * Math.sqrt(o.size / s.size) * (o.id === s.goalId ? 1.3 : 1)) / (d + 5);
         if (sc > preyScore) { preyScore = sc; prey = o; }
       }
@@ -99,7 +99,7 @@ function forage(r: Round, s: Snake): void {
     aim = datan2(gy - s.y, gx - s.x);
   }
   if (pilot && s.mood > 0 && r.riddleState === 'wave' && fear < 0.5) { aim = datan2(s.goalY - s.y, s.goalX - s.x); s.mood--; }
-  aim += rng.range(-1, 1) * (1 - k) * 0.3;
+  aim += rng.range(-1, 1) * (1 - k) * (pilot ? 0.75 : 0.35);
   s.desired = steerClear(r, s, aim);
   s.wantDash = dash;
 }
@@ -133,7 +133,7 @@ function findFood(r: Round, s: Snake): void {
     const d = Math.sqrt(near), turn = Math.abs(wrap(datan2(ny - s.y, nx - s.x) - s.heading));
     // Things beside the neck cannot be reached without a full circle.
     if (d < 3.2 && turn > 1.1) continue;
-    const score = sum / (d + 2.5 + turn * 3.2);
+    const score = (sum / (d + 2.5 + turn * 3.2)) * (1 - (1 - s.skill) * 0.7 * r.rng.next());
     if (score > best) { best = score; bx = nx; by = ny; }
   }
   if (best > 0) { s.goalX = bx; s.goalY = by; return; }
@@ -195,6 +195,26 @@ function fight(r: Round, s: Snake): void {
   if (want < 1) { // keep a sensible distance and stay beside the body, ready for the next opening
     body.at(body.length * 0.6, p1);
     const a = datan2(s.y - p1.y, s.x - p1.x); gx = p1.x + dcos(a) * 8; gy = p1.y + dsin(a) * 8;
+  }
+  // Rings and turning arms are solved by position, not by reflex: head for the gap, or travel along between two arms.
+  for (const h of r.hazards.items) {
+    if (!h.alive || h.soft || h.t < 0.6 - 0.42 * k || s.lapse > 0) continue;
+    if (h.kind === 'ring') {
+      const d = Math.sqrt((s.x - h.x) ** 2 + (s.y - h.y) ** 2), R = h.r + h.grow * Math.max(0, h.t - h.warn);
+      if (h.grow < 0 ? d > R + 1 : d < R - 1) continue;
+      const me = datan2(s.y - h.y, s.x - h.x); let off = 9;
+      for (let g = 0; g < h.gapN; g++) { const o = wrap(h.gapA + (2 * PI * g) / h.gapN - me); if (Math.abs(o) < Math.abs(off)) off = o; }
+      const a = me + off, q = h.grow < 0 ? R + 3 : Math.max(d, 6);
+      gx = h.x + dcos(a) * q; gy = h.y + dsin(a) * q; want = 2.4;
+      break;
+    }
+    if (h.kind === 'line' && h.spin !== 0) {
+      const me = datan2(s.y - h.y, s.x - h.x), d = Math.sqrt((s.x - h.x) ** 2 + (s.y - h.y) ** 2), dir = h.spin > 0 ? 1 : -1;
+      const now = h.ang + h.spin * Math.max(0, h.t - h.warn), lead = wrap((me - now) * dir);
+      // only the arm that is coming at us counts
+      if (lead < 0 || lead > 2.2) continue;
+      if (lead < 1.0) { const a = me + dir * 0.7, q = clamp(d, 5, 13); gx = h.x + dcos(a) * q; gy = h.y + dsin(a) * q; want = 2.2; }
+    }
   }
   const to = datan2(gy - s.y, gx - s.x);
   let best = s.heading, top = -1e9;

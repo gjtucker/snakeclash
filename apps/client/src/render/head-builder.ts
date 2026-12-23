@@ -4,7 +4,9 @@ import * as THREE from 'three';
 export const Part = { skin: 0, eye: 1, c: 2, b: 3, mouth: 4, tongue: 5, glow: 6, ink: 7, belly: 8, ivory: 9, a: 10 } as const;
 export type PartCode = (typeof Part)[keyof typeof Part];
 type V3 = [number, number, number];
-export interface PieceOptions { at?: V3; rot?: V3; scale?: V3 | number; /** 1 = lower jaw, -1 = upper head (default), 0 = fixed */ jaw?: number }
+export interface PieceOptions { at?: V3; rot?: V3; scale?: V3 | number; /** 1 = lower jaw, -1 = upper head (default), 0 = fixed */ jaw?: number;
+  /** soft piece that nods in the wind */ sway?: boolean;
+  /** turns around a vertical axle at [x, z], radians per second */ spin?: [number, number, number] }
 export interface HeadShape {
   /** half length, half height, half width of the skull in body radii */
   l: number; h: number; w: number;
@@ -34,8 +36,8 @@ export class HeadBuilder {
       v.fromBufferAttribute(n, i); const ex = v.x, ey = v.y, ez = v.z;
       v.applyMatrix3(nm).normalize(); this.nor.push(v.x, v.y, v.z);
       v.fromBufferAttribute(p, i).applyMatrix4(m); this.pos.push(v.x, v.y, v.z);
-      this.part.push(part); this.jaw.push(o.jaw ?? -1);
-      this.eye.push(ex, ey, flip ? -ez : ez);
+      this.part.push(part); this.jaw.push(o.spin ? -3 : o.sway ? -2 : o.jaw ?? -1);
+      if (o.spin) this.eye.push(o.spin[0], o.spin[2], o.spin[1]); else this.eye.push(ex, ey, flip ? -ez : ez);
       this.pat.push(-v.x * 1.0, Math.atan2(v.z, v.y) / Math.PI);
     }
     const ix = g.index!;
@@ -62,22 +64,22 @@ export class HeadBuilder {
       let y = p.y; if (up ? y < cut : y > cut) y = cut + (y - cut) * 0.12;
       p.set(p.x * s.l * k, y * s.h * (1 - f * f * 0.32) * k, p.z * s.w * w * k);
     };
-    this.add(new THREE.SphereGeometry(1, 26, 18), part, {}, form(1, -0.18, true));
-    this.add(new THREE.SphereGeometry(1, 22, 14), Part.belly, { jaw: 1, at: [-0.04, 0, 0] }, form(0.95, -0.2, false));
-    this.add(new THREE.SphereGeometry(1, 14, 10), Part.mouth, { jaw: 0, at: [0.12, -0.16, 0] }, form(0.82, -0.05, false));
-    this.add(new THREE.BoxGeometry(1.5, 0.07, 0.17, 6, 1, 1), Part.tongue, { jaw: 0, at: [s.l * 0.62 + 0.75, -0.2, 0] }, (p) => { if (p.x > 0.4) p.z *= 1 + (p.x - 0.4) * 2.4; });
+    this.add(new THREE.SphereGeometry(1, 24, 15), part, {}, form(1, -0.18, true));
+    this.add(new THREE.SphereGeometry(1, 18, 9), Part.belly, { jaw: 1, at: [-0.04, 0, 0] }, form(0.95, -0.2, false));
+    this.add(new THREE.SphereGeometry(1, 10, 6), Part.mouth, { jaw: 0, at: [0.12, -0.16, 0] }, form(0.82, -0.05, false));
+    this.add(new THREE.BoxGeometry(1.5, 0.07, 0.17, 4, 1, 1), Part.tongue, { jaw: 0, at: [s.l * 0.62 + 0.75, -0.2, 0] }, (p) => { if (p.x > 0.4) p.z *= 1 + (p.x - 0.4) * 2.4; });
     return this;
   }
   /** Eyeballs are plain spheres; the shader paints pupils, lids and brows on them. */
   eyes(size = 0.46, at: V3 = [0.42, 0.52, 0.62]): this {
-    return this.pair(() => new THREE.SphereGeometry(1, 18, 14), Part.eye, { at, scale: size });
+    return this.pair(() => new THREE.SphereGeometry(1, 16, 12), Part.eye, { at, scale: size });
   }
-  nostrils(x = 1.22, y = 0.3, z = 0.22, r = 0.07): this { return this.pair(() => new THREE.SphereGeometry(r, 8, 6), Part.ink, { at: [x, y, z] }); }
+  nostrils(x = 1.22, y = 0.3, z = 0.22, r = 0.07): this { return this.pair(() => new THREE.SphereGeometry(r, 6, 4), Part.ink, { at: [x, y, z] }); }
   cone(part: PartCode, r: number, h: number, o: PieceOptions, bend = 0): this {
-    return this.add(new THREE.ConeGeometry(r, h, 12, 6), part, o, (p) => { const k = (p.y / h + 0.5); p.x -= bend * k * k; });
+    return this.add(new THREE.ConeGeometry(r, h, 9, 4), part, o, (p) => { const k = (p.y / h + 0.5); p.x -= bend * k * k; });
   }
   horns(part: PartCode, r: number, h: number, o: PieceOptions, bend = 0): this {
-    return this.pair(() => new THREE.ConeGeometry(r, h, 12, 6), part, o, (p) => { const k = (p.y / h + 0.5); p.x -= bend * k * k; });
+    return this.pair(() => new THREE.ConeGeometry(r, h, 9, 4), part, o, (p) => { const k = (p.y / h + 0.5); p.x -= bend * k * k; });
   }
   build(): THREE.BufferGeometry {
     const g = new THREE.BufferGeometry();

@@ -3,6 +3,7 @@
  * so 24 snakes with 24 different skins are still one body draw call.
  */
 import { PATTERN_GLSL } from './patterns.ts';
+import { BOSS_PATTERN_GLSL } from './boss-skins.ts';
 
 export const SPINE_N = 96;
 
@@ -59,18 +60,32 @@ uniform float uTime;
 flat varying vec4 vA; flat varying vec4 vB; flat varying vec4 vC; flat varying vec4 vD; flat varying vec4 vE; flat varying vec4 vF;
 varying vec2 vPat;
 ${PATTERN_GLSL}
+float skinFinish = 1.0; // 0 on eyes: they stay plain whatever the body is made of
 vec3 skinEmit; float skinRough; float skinMetal;
+${BOSS_PATTERN_GLSL}
 vec3 skinColor(vec2 p) {
-  float t = uTime + vF.w * 7.0;
-  vec4 m = pattern(int(vA.w + 0.5), vec2(p.x * vB.w, p.y), t, vF.w);
+  // A negative scale marks a skin whose pattern stands still (below Epic).
+  float t = (vB.w < 0.0 ? 0.0 : uTime) + vF.w * 7.0;
+  if (vA.w > 199.5) return bossColor(int(vA.w + 0.5), p, uTime + vF.w * 7.0); // bosses paint themselves
+  vec4 m = pattern(int(vA.w + 0.5), vec2(p.x * abs(vB.w), p.y), t, vF.w);
   vec3 col = mix(mix(vB.rgb, vC.rgb, clamp(m.x, 0.0, 1.0)), vD.rgb, clamp(m.y, 0.0, 1.0));
   // Paler belly, darker spine seam: gives the tube a drawn, carved look.
   float belly = smoothstep(0.62, 0.9, abs(p.y));
   col = mix(col, mix(col, vec3(1.0, 0.95, 0.84), 0.55), belly);
-  skinEmit = vE.rgb * vE.w * m.z;
+  skinEmit = vE.rgb * vE.w * m.z * m.y; // only the third color shines
   skinRough = clamp(vC.w + m.w * 0.35, 0.05, 1.0);
   skinMetal = vD.w;
+  float close = smoothstep(0.09, 0.03, gW);
+  if (vC.w > 0.8) { float n = h21(floor(vec2(p.x * 16.0, p.y * 46.0))); col *= 1.0 + (n - 0.55) * 0.16 * close; }
+  else if (vD.w > 0.5) { float n = h21(floor(vec2(p.x * 1.3, p.y * 80.0))); col *= 1.0 + (n - 0.5) * 0.14 * close; skinRough += (n - 0.5) * 0.2 * close; }
   return col;
+}
+// Light that depends on the view: rim, pearl colors, and the glow of tinted glass. See FINISHES in packages/content.
+void finishLight(inout vec3 emit, vec3 base, float facing) {
+  float edge = 1.0 - facing, kind = vF.z * skinFinish;
+  emit += mix(base, vec3(1.0), 0.4) * edge * edge * edge * min(kind, 0.9) * 0.6;
+  if (kind > 1.45) emit += base * (0.1 + 0.55 * edge * sqrt(edge));
+  else if (kind > 0.95) emit += mix(vec3(1.0, 0.5, 0.72), vec3(0.42, 0.78, 1.0), 0.5 + 0.5 * sin(facing * 8.0 + vPat.x * 0.35)) * (0.04 + 0.26 * edge);
 }
 void finishSkin(inout vec3 col) {
   col *= 1.0 + vF.y;
