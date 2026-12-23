@@ -137,6 +137,10 @@ export const BOSS = {
   /** how far from the player the boss breaks through the ground */
   entranceGap: 21,
   hitShare: 0.08,
+  /** what brushing against a thorned boss costs: a prick, not a blow */
+  thornShare: 0.02,
+  /** armored bosses rest longer, since every spot needs two bites; mirrored ones warn longer, since there is twice as much to read */
+  armoredRest: 1.6, mirroredWarn: 1.22,
   loseShare: 0.2,
   enrageAt: 0.4,
   hitProtect: 1.25,

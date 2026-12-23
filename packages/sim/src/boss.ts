@@ -133,7 +133,7 @@ export class BossBrain {
       case 'warn': case 'attack': this.runAttack(r, p); break;
       case 'recover':
         this.speed = r.bossDef.speed * 0.62;
-        if (this.clock > (BOSS.recoverSeconds + (this.dodged ? BOSS.cleanSeconds : 0)) * (this.raging ? 0.86 : 1)) { this.close(); this.go('roam'); }
+        if (this.clock > (BOSS.recoverSeconds + (r.modifier === 'armored' ? BOSS.armoredRest : 0) + (this.dodged ? BOSS.cleanSeconds : 0)) * (this.raging ? 0.86 : 1)) { this.close(); this.go('roam'); }
         break;
       case 'stun': this.speed = 0; if (this.clock > BOSS.stunSeconds) { this.close(); this.go('roam'); } break;
       case 'dazed': this.speed = r.bossDef.speed * 0.45; break;
@@ -170,7 +170,7 @@ export class BossBrain {
   private startAttack(r: Round): void {
     this.attack = r.bossDef.attacks[this.attacksDone % 2]!;
     this.rep = 0; this.nextAt = 0;
-    this.warnT = (this.raging ? BOSS.enragedWarnSeconds : BOSS.warnSeconds) * this.warnBase * (r.modifier === 'swift' ? 0.88 : 1);
+    this.warnT = (this.raging ? BOSS.enragedWarnSeconds : BOSS.warnSeconds) * this.warnBase * (r.modifier === 'swift' ? 0.88 : r.modifier === 'mirrored' ? BOSS.mirroredWarn : 1);
     this.hitsBefore = r.hits;
     this.go('warn');
     r.events.add('bossWarn', this.snake.id, -1, this.snake.x, this.snake.y, this.warnT, this.attacksDone % 2);
@@ -347,15 +347,16 @@ export class BossBrain {
       }
     }
     const rushing = this.state === 'attack' && ((this.attack === 'charge' && this.speed > 20) || this.attack === 'lava') && dist < 14;
-    if (rushing || (dist === 0 && !this.exposed) || (r.modifier === 'thorned' && !this.exposed)) { this.hurt(r, h, nx, ny); return; }
+    if (rushing || (dist === 0 && !this.exposed)) { this.hurt(r, h, nx, ny); return; }
+    if (r.modifier === 'thorned' && !this.exposed) { if (h.bumpProtect <= 0) this.hitsBefore++; this.hurt(r, h, nx, ny, BOSS.thornShare); return; }
     h.x = bx + nx * (h.radius * 0.82 + this.snake.radiusAt(dist) * 0.9); h.y = by + ny * (h.radius * 0.82 + this.snake.radiusAt(dist) * 0.9);
     const dot = dcos(h.heading) * nx + dsin(h.heading) * ny;
     if (dot < 0) h.heading = datan2(dsin(h.heading) - dot * ny * 1.1, dcos(h.heading) - dot * nx * 1.1);
   }
 
-  hurt(r: Round, h: Snake, nx: number, ny: number): void {
+  hurt(r: Round, h: Snake, nx: number, ny: number, share: number = BOSS.hitShare): void {
     if (h.bumpProtect > 0 || h.spawnProtect > 0 || r.phase !== 'boss' || this.ready) return;
-    const d = Math.sqrt(nx * nx + ny * ny) || 1, lost = h.size * BOSS.hitShare;
+    const d = Math.sqrt(nx * nx + ny * ny) || 1, lost = h.size * share;
     h.setSize(h.size - lost); h.bumpProtect = BOSS.hitProtect; h.hurtFlash = 0.6; r.hits++; this.clean = 0;
     h.kx = (nx / d) * 11; h.ky = (ny / d) * 11;
     r.releaseCoil(h, 'coilEnd');
