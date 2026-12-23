@@ -1,0 +1,51 @@
+{
+  "name": "snake-clash",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "license": "UNLICENSED",
+  "engines": {
+    "node": ">=22"
+  },
+  "workspaces": [
+    "packages/*",
+    "apps/*"
+  ],
+  "scripts": {
+    "dev": "concurrently -k -n client,server -c cyan,yellow \"npm run dev:client\" \"npm run dev:server\"",
+    "dev:client": "vite --config apps/client/vite.config.ts",
+    "dev:server": "tsx watch apps/server/src/main.ts",
+    "build": "vite build --config apps/client/vite.config.ts && node tools/build-server.mjs",
+    "build:single": "vite build --config apps/client/vite.single.config.ts && node tools/finish-single.mjs",
+    "start": "node dist/server/main.mjs",
+    "preview": "vite preview --config apps/client/vite.config.ts",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "lint": "eslint .",
+    "test": "vitest run",
+    "verify": "node tools/verify.mjs",
+    "playtest": "tsx tools/playtest/run.ts",
+    "economy": "tsx tools/economy/run.ts",
+    "shots": "tsx tools/shots.ts"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.12",
+    "@types/three": "^0.188.0",
+    "@types/ws": "^8.18.2",
+    "concurrently": "^10.1.0",
+    "esbuild": "^0.28.2",
+    "eslint": "^10.17.0",
+    "playwright": "^1.63.0",
+    "tsx": "^4.23.16",
+    "typescript": "^6.0.3",
+    "typescript-eslint": "^8.77.0",
+    "vite": "^8.4.5",
+    "vite-plugin-singlefile": "^2.3.4",
+    "vitest": "^5.1.2"
+  },
+  "dependencies": {
+    "@fontsource-variable/figtree": "^5.3.1",
+    "@fontsource/bagel-fat-one": "^5.3.1",
+    "three": "^0.188.0",
+    "ws": "^8.23.4"
+  }
+}

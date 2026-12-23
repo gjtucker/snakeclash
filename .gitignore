@@ -1,0 +1,7 @@
+node_modules
+dist
+artifacts
+*.log
+.vite
+apps/server/data
+coverage
