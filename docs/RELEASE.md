@@ -27,7 +27,7 @@ Open `dist/snake-clash.html` after `npm run build:single`, or `npm install && np
 | 10 | 12-client test; solo works offline | Soak passed when the server was written, not repeated on the final code. The one-file build plays from disk. The service worker's offline mode was **not tested** |
 | 11 | Economy targets | **Not met:** 8 of 9 pass, see below |
 | 12 | Budgets | **Not proven**, see below |
-| 13 | Final review passes, or three rounds done | **Not met:** one round only |
+| 13 | Final review passes, or three rounds done | **Not met:** one round, cut short, below the needed scores |
 | 14 | `dist/snake-clash.html` plays alone | Yes, checked in Chrome from `file://` |
 | 15 | No placeholders, dead buttons, console errors, outside requests | None found in the screens and rounds the playtest covered, apart from test-server errors since fixed. Not checked on the final code as a whole |
 
@@ -61,9 +61,29 @@ These are simulated players using odds from real rounds played by a pilot, not p
 | 60 fps on a phone | **Not measured.** This machine has no GPU | 60 fps |
 
 ## Reviews
-The reviews due after M1, M3 and M5 were skipped. One independent review ran on a build from shortly before the end.
+The reviews due after M1, M3 and M5 were skipped. One independent review ran, on a build from shortly before the end. It was cut short at about a third of its plan because of the turn limit, so half its scores are missing.
 
-CRITIC_PLACEHOLDER
+| Line | Score | Needed |
+|---|---|---|
+| Feel | **5**, provisional | 8 |
+| Visual quality | **7**, only for the screens seen | 8 |
+| Clarity | **7**, provisional | 8 |
+| Depth | not enough evidence | 7 |
+| Completeness | not enough evidence | 9 |
+| Stability | not enough evidence; no errors seen | 9 |
+
+**Open problems it found, worst first. None is fixed yet.**
+1. You can be eaten almost at once: 7 of 14 rounds without steering ended within about 8 seconds of the start.
+2. A bot can wear exactly your skin.
+3. In World 1 you start larger than every rival and are crowned within a second, instead of starting small.
+4. "World 3" breaks in the middle of the word on the desktop home screen.
+5. The one first round it followed to the end had no riddle wave. The plan asks for one every round.
+6. On a phone the boss enters partly off screen, and your own head is cut off at the winning bite.
+7. "Now eat it!" stays up after the boss is gone.
+8. The loadout does not fit 1280x720: a row of boosters sits behind the Go! bar.
+9. Boss portraits are flat drawings beside 3D snakes.
+10. Seven medals after the first win push the round's numbers off the page.
+11. The ranking and the minimap cover snakes near the top on a phone.
 
 ## Cuts and known limits
 - No second polish pass, and the first was partial. The last visual fixes (debris between fights, riddle layout, landscape ending) were not looked at again.
