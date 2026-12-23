@@ -15,14 +15,14 @@
 
 ## Boss fights
 - Weak points stay open until bitten or until rage, so a missed bite is not a lost turn.
-- Biting without being hit builds a clean streak: each bite counts 12% more, up to five. Average play is close to a coin flip at q 0.65 and strong play can win from q 0.5.
+- A bite is always exactly 10% of your size. I tried a bonus for bites in a row and took it out: it broke that rule. Three clean bites in a row still get a cheer.
 - A closed coil around the boss's head stuns it and opens every weak point. It has a long cooldown.
 - The first boss is gentler than the rest.
 - Lava pools are wider than the boss's own body, otherwise nobody would ever see them.
 
 ## Growth and economy
 - Two bots per solo round grow with the boss; the rest grow much slower. Without rivals, high worlds had nobody left to fear.
-- Food gets leaner in high worlds (neededPower ^ -0.33). Without it, players snowballed and the last world came after 20 hours.
+- Food gets leaner in high worlds (neededPower ^ -0.28). Without it, players snowballed and the last world came after 20 hours.
 - The economy simulation uses odds measured from thousands of real rounds (`tools/economy/calibrate.ts`), not guesses. After changing sim balance, run it again.
 
 ## Online

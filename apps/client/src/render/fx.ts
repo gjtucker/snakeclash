@@ -79,6 +79,7 @@ export class Fx {
       if (k < this.from) this.from = k; if (k + 4 > this.to) this.to = k + 4;
     }
   }
+  clear(): void { (this.b.array as Float32Array).fill(0); this.b.clearUpdateRanges(); this.b.needsUpdate = true; this.from = 0; this.to = CAP * 4; }
   /** Flat ring on the ground that opens outwards. */
   ring(x: number, z: number, radius: number, color: number, life = 0.5): void { this.burst({ x, y: 0.2, z, n: 1, color, speed: 0, size: -radius / 2.2, grow: 1.2, life, shape: Shape.ring }); }
   update(time: number): void {

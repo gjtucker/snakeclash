@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { ARENA, BOOSTERS, BOSSES, CONTACT, SNAKE, TIERS } from '@snake/content';
-import { Round, Rng, appetiteFactor, arenaScale, bossOf, bossSize, coinsFor, datan2, dcos, dlog, dsin, gemsForWin, hashRound, lengthOf, modifierOf, neededPower, nextWorld, packCost, radiusOf, scalesFactor, shortNumber, warpSteps } from '../src/index.ts';
+import { Round, Rng, appetiteFactor, arenaScale, bossOf, bossRelative, bossSize, coinsFor, datan2, dcos, dlog, dsin, gemsForWin, hashRound, lengthOf, modifierOf, neededPower, nextWorld, packCost, radiusOf, scalesFactor, shortNumber, warpSteps } from '../src/index.ts';
 import { first, lab, make, run } from './helpers.ts';
 
 describe('formulas', () => {
@@ -144,4 +144,11 @@ describe('determinism', () => {
     }
   });
   it('different seeds differ', () => { const a = make({ seed: 1, bots: 23 }), b = make({ seed: 2, bots: 23 }); run(a, 3); run(b, 3); expect(hashRound(a)).not.toBe(hashRound(b)); });
+});
+describe('boss balance', () => {
+  it('can be won from q 0.5 by a player who dodges well', () => {
+    let won = 0;
+    for (let i = 0; i < 12; i++) { const r = new Round({ seed: 400 + i, world: 1 + i, mode: 'solo', players: [{ name: 'P', skin: '', pilot: 0.9 }], bossAt: 0.5 * bossRelative(1 + i) }); while (!r.outcome && r.tick < 4000) { if (r.hits >= 1) r.snakes[0]!.bumpProtect = 1; r.step([]); } if (r.outcome!.win) won++; }
+    expect(won).toBeGreaterThanOrEqual(4); // 7 of 12 when this was written
+  });
 });

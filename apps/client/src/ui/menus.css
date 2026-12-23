@@ -130,3 +130,7 @@ h1, h2 { font-family: var(--display); font-weight: 400; margin: 0; line-height: 
 .btn > .cost { display: inline-flex; } .bundles { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 .gap { margin-top: 14px; }
 .reward.medal { background: #ffe6a8; }
+.ending { justify-content: safe center; }
+.versus .side .bg { opacity: .32; }
+@media (max-height: 460px) { .versus .stage { height: 92px; } .versus .vs { margin-top: 34px; } .side .boss { width: 84px; height: 84px; } .ending { gap: 10px; padding: 12px; } }
+.home .next b, .home .where b { white-space: nowrap; }

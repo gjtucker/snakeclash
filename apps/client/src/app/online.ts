@@ -1,3 +1,4 @@
+import { medalCards } from './results.ts';
 import { ECONOMY } from '@snake/content';
 import { coinsFor, wordName } from '@snake/sim';
 import { NetClient, type NetError, type NetResult } from '../net/client.ts';
@@ -28,13 +29,18 @@ export function online(app: App): HTMLElement {
 function sorry(app: App, e: NetError): HTMLElement { const [t, s] = WHY[e]; return h('section.modal', { role: 'alertdialog', 'aria-label': t }, h('div.card', null, icon('world', 64), h('h1', null, t), h('p', null, s), h('div.row', null, btn(app, 'Back', () => { app.hangUp(); while (app.depth > 2) app.back(); }), e === 'version' ? btn(app, 'Reload', () => location.reload(), { tone: 'go' }) : e === 'badcode' ? null : btn(app, 'Play with bots', () => { app.hangUp(); void app.playArenaAlone(); }, { tone: 'go' })))); }
 /** Waiting room. Redraws itself whenever the connection has news. */
 export function lobby(app: App): HTMLElement {
-  const c = app.net!, body = h('div.lobby'), leave = (): void => { app.hangUp(); while (app.depth > 2) app.back(); }; let timer = 0;
+  const c = app.net!, body = h('div.lobby'), leave = (): void => { app.hangUp(); while (app.depth > 2) app.back(); }; let timer = 0, was = ''; const wait = h('p.wait');
   const paint = (): void => {
+    // Buttons are only rebuilt when something changed, or a tap could land on one that is just being replaced.
+    const key = c.state + (c.error ?? '') + (c.room ? JSON.stringify([c.room.code, c.room.open, c.room.state, c.room.isHost, c.room.ready, c.room.people]) : ''), same = key === was; was = key;
+    if (same && !c.room) return;
     if (c.state === 'error') { body.replaceChildren(sorry(app, c.error ?? 'offline')); return; } const r = c.room;
     if (!r) { body.replaceChildren(h('p.wait', null, c.state === 'reconnecting' ? 'Reconnecting...' : 'Finding a room...')); return; }
     const secs = r.startsAt ? Math.max(0, Math.ceil((r.startsAt - performance.now()) / 1000)) : -1, here = r.people.filter((p) => p.here);
+    wait.className = 'wait' + (secs >= 0 ? ' soon' : ''); wait.textContent = r.state === 'play' ? 'A round is running. You join in a moment.' : secs >= 0 ? `Starts in ${secs}` : r.isHost ? 'Start when everyone is here.' : 'Waiting for the host, or for everyone to be ready.';
+    if (same) return;
     body.replaceChildren(r.open ? h('p.lead', null, 'An open room. Bots take the empty seats.') : h('div.roomcode', null, h('small', null, 'Tell your friends this code'), h('b', null, r.code), btn(app, 'Copy', () => { void navigator.clipboard?.writeText(r.code).then(() => app.toast('Code copied', 'check')); }, { size: 'small' })),
-      h('p.wait', { class: secs >= 0 ? 'soon' : '' }, r.state === 'play' ? 'A round is running. You join in a moment.' : secs >= 0 ? `Starts in ${secs}` : r.isHost ? 'Start when everyone is here.' : 'Waiting for the host, or for everyone to be ready.'),
+      wait,
       h('div.seats', null, here.map((p) => h('div', { class: (p.ready ? 'ready' : '') + (p.no === r.you ? ' me' : '') }, avatar(toAvatar(p.avatar)), h('b', null, wordName(p.name)), h('small', null, p.no === r.you ? 'You' : `Level ${full(p.level)}`), p.ready ? icon('check', 22) : null)), Array.from({ length: Math.max(0, Math.min(12, 4) - here.length) }, () => h('div.empty', null, icon('bot', 40), h('small', null, 'Bot')))),
       r.open ? h('i') : h('div.row', null, btn(app, r.ready ? 'Not ready' : 'Ready', () => c.ready(!r.ready), { tone: 'leaf' }), r.isHost ? btn(app, 'Start now', () => c.start(), { tone: 'go' }) : null));
   };
@@ -56,7 +62,7 @@ export function arenaResults(app: App, e: ArenaEnd, paid: number, alone: boolean
   if (!alone) { const t = window.setInterval(() => { const s = Math.max(0, Math.ceil((e.nextAt - performance.now()) / 1000)); next.textContent = s > 0 ? `Next round in this room in ${s}` : 'Starting...'; }, 250); app.onLeave(() => clearInterval(t)); }
   const cakes = h('div.row'), paint = (): void => { cakes.replaceChildren(...(used || p.cakes < 1 || paid < 1 ? [] : [1, 2, 3].filter((n) => n <= p.cakes).map((n) => btn(app, `${full(paid)} x ${n + 1} = ${full(paid * (n + 1))}`, () => { used = true; const all = spendCakes(p, paid, n); app.sfx('cakeSmash'); countUp(app, total, paid, all, 500); app.changed(); el.querySelector('.purse')?.replaceWith(purse(app, ['coins', 'cakes'])); paint(); }, { size: 'small', icon: 'cake' })))); };
   const el: HTMLElement = h('section.results', { class: e.place <= 3 ? 'won' : 'lost' }, h('div.paper', null, h('div.headrow', null, h('div', null, h('h1', null, e.place === 1 ? 'You win!' : e.place <= 3 ? `Place ${e.place}. On the podium!` : `Place ${e.place}`), h('p', null, e.place === 1 ? 'Nobody wore it longer.' : `${e.rows[0]!.name} held the crown for ${Math.round(e.rows[0]!.crown)} seconds.`)), purse(app, ['coins', 'cakes'])),
-    h('div.scroll', null, h('ol.podium', null, e.rows.map((r, i) => h('li', { class: r.you ? 'me' : '' }, h('button', { type: 'button', onclick: () => { app.sfx('tap'); app.showPerson({ id: i, name: r.name, bot: r.bot, me: r.you, level: r.level, skin: r.skin, best: r.recordBest, crown: r.recordCrown, avatar: r.avatar }); } }, h('i', { style: { background: medal[i] ?? 'transparent' } }, String(i + 1)), avatar(r.avatar), h('span', null, h('b', null, r.you ? 'You' : r.name), r.bot ? botTag() : null), h('strong', null, `${Math.round(r.crown)} s`), h('small', null, shortNumber(r.best)))))), h('div.ticket', null, h('div.eq', null, icon('coin', 40), total)), cakes),
+    h('div.scroll', null, h('ol.podium', null, e.rows.map((r, i) => h('li', { class: r.you ? 'me' : '' }, h('button', { type: 'button', onclick: () => { app.sfx('tap'); app.showPerson({ id: i, name: r.name, bot: r.bot, me: r.you, level: r.level, skin: r.skin, best: r.recordBest, crown: r.recordCrown, avatar: r.avatar }); } }, h('i', { style: { background: medal[i] ?? 'transparent' } }, String(i + 1)), avatar(r.avatar), h('span', null, h('b', null, r.you ? 'You' : r.name), r.bot ? botTag() : null), h('strong', null, `${Math.round(r.crown)} s`), h('small', null, shortNumber(r.best)))))), h('div.ticket', null, h('div.eq', null, icon('coin', 40), total)), cakes, h('div.rewards', null, medalCards(app.arenaMedals))),
     h('footer', null, next, h('div.row', null, btn(app, 'Map', () => { app.hangUp(); app.goHome(); }, { icon: 'home' }), alone ? btn(app, 'Play again', () => { void app.playArenaAlone(); }, { tone: 'go', size: 'big' }) : null))));
   paint(); if (paid) setTimeout(() => { const b = total.getBoundingClientRect(); fly(app, 'coin', { x: b.left, y: b.top }, el.querySelector('[data-purse=coins]'), paid); }, 400); return el;
 }

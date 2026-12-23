@@ -18,6 +18,7 @@ function headline(r: RoundResult, people: Person[]): [string, string] {
   const left = Math.round((o.bossLeft / o.bossStart) * 100);
   return [o.reason === 'timeout' ? 'Out of time' : `${boss.name} wins this one`, left <= 100 ? `${left}% of the boss was left.${o.bites > 0 ? '' : ' Bite the glowing spots when they open.'}` : 'Bite the glowing spots when they open.'];
 }
+export const medalCards = (ids: readonly string[]): HTMLElement[] => ids.map((id) => ACHIEVEMENTS.find((a) => a.id === id)!).map((a) => h('div.reward.medal', null, icon('medal', 34), h('span', null, h('b', null, a.name), h('small', null, a.line))));
 export function results(app: App, i: ResultsInput): HTMLElement {
   const r = i.result, o = r.outcome, p = app.p, c = r.coins, calm = app.save.settings.reducedMotion, [head, sub] = headline(r, i.people); const skip: (() => void)[] = []; const timers: number[] = [];
   const later = (ms: number, f: () => void): void => { if (calm || i.settled) f(); else timers.push(window.setTimeout(f, ms)); };
@@ -60,8 +61,8 @@ export function results(app: App, i: ResultsInput): HTMLElement {
   const world = o.win ? h('div.reward', null, icon('world', 34), h('span', null, h('b', null, `World ${full(r.worldTo)}`), h('small', null, r.worldTo - r.worldFrom > 1 ? `${full(r.worldTo - r.worldFrom)} worlds further` : 'Now open'))) : null;
   const riddle = i.wrongRiddle ? h('div.riddle', null, h('small', null, i.wrongRiddle.text), (() => { const a = ANSWER_ICONS.find((x) => x.id === i.wrongRiddle!.answers[0])!; return h('b', null, h('i', { html: `<svg viewBox="0 0 48 48">${a.svg}</svg>` }), `It was: ${a.word}`); })()) : null;
   const stats = h('div.stats', null, ([[shortNumber(o.peak * r.scale), 'Best size'], [String(o.kills), 'Devoured'], [String(o.coils), 'Coils'], [`${Math.round(o.crownSeconds)} s`, 'As King']] as const).map(([v, t]) => h('div', null, h('b', null, v), h('small', null, t))));
-  const rematch = i.rematchAt !== null ? btn(app, 'Rematch', () => { if (p.gems < ECONOMY.rematchGems) { app.sfx('deny'); app.toast('Not enough gems', 'gem', `A rematch costs ${ECONOMY.rematchGems}.`); return; } p.gems -= ECONOMY.rematchGems; app.changed(); app.play({ world: r.world, rematchAt: i.rematchAt! }); }, { icon: 'gem', tone: 'gem', off: p.gems < ECONOMY.rematchGems, sub: `${ECONOMY.rematchGems} gems, same boss, same size` }) : null;
-  const medals = r.newAchievements.map((id) => ACHIEVEMENTS.find((a) => a.id === id)!).map((a) => h('div.reward.medal', null, icon('medal', 34), h('span', null, h('b', null, a.name), h('small', null, a.line))));
+  const rematch = i.rematchAt !== null ? btn(app, 'Rematch', () => { if (p.gems < ECONOMY.rematchGems) { app.sfx('deny'); app.toast('Not enough gems', 'gem', `A rematch costs ${ECONOMY.rematchGems}.`); return; } p.gems -= ECONOMY.rematchGems; app.changed(); app.play({ world: r.world, rematchAt: i.rematchAt! }); }, { icon: 'gem', tone: 'gem', off: p.gems < ECONOMY.rematchGems, sub: `${ECONOMY.rematchGems} gems`, label: `Rematch for ${ECONOMY.rematchGems} gems: same boss, same size` }) : null;
+  const medals = medalCards(r.newAchievements);
   const pack = affordablePack(p);
   const el = h('section.results', { class: o.win ? 'won' : 'lost' }, h('div.paper', null,
     h('div.headrow', null, h('div', null, h('h1', null, r.ending ? 'You reached the end' : head), h('p', null, r.ending ? `World 1,000,000,000 is yours. Every world of ${GAME_TITLE} lies behind you.` : sub)), purse(app, ['coins', 'gems', 'cakes'])),

@@ -66,7 +66,7 @@ export class GameView {
     this.round = round; this.seed = seed;
     if (this.biome) { this.scene.remove(this.biome.group); this.biome.dispose(); }
     if (this.food) { this.scene.remove(this.food.group); this.food.dispose(); }
-    this.snakes.act.on = false; this.dropProp();
+    this.snakes.act.on = false; this.dropProp(); this.fx.clear();
     this.biome = buildBiome(BIOMES[round.biomeIndex]!.id, biomeVisit(round.world), this.quality, seed, round.zones); this.scene.add(this.biome.group);
     const l = this.biome.look;
     this.food = new FoodRenderer(round.food.cap, l); this.scene.add(this.food.group);

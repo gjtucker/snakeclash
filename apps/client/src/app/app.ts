@@ -188,7 +188,9 @@ export class App {
     this.session = new NetSession({ view: this.view, hud: this.hud, audio: this.audio, input: this.input, buzz: this.buzz }, c, (r) => { const e = m.fromNet(r), paid = m.payArena(this.p, e, r.seconds, this.today); this.arenaOver((a) => m.arenaResults(a, e, paid, false)); });
     c.onChange = () => { if (c.state === 'error') { this.hangUp(); this.goHome(); this.toast('The connection was lost', 'world', 'You are back on the map. Bots are always up for a round.'); } }; this.resize();
   }
-  private arenaOver(make: Screen): void { this.changed(); this.mode = 'after'; this.drewAfter = false; this.input.enabled = false; this.hud.root.style.display = 'none'; this.pausedEl?.remove(); this.pausedEl = null; this.show(make); }
+  /** achievements won in the last arena round, shown on its results page */
+  arenaMedals: string[] = [];
+  private arenaOver(make: Screen): void { this.arenaMedals = checkAchievements(this.p); if (this.arenaMedals.length) this.sfx('unlock'); this.store.save(); this.mode = 'after'; this.drewAfter = false; this.input.enabled = false; this.hud.root.style.display = 'none'; this.pausedEl?.remove(); this.pausedEl = null; this.show(make); }
   /** The same mode against bots, right here in the page. */
   async playArenaAlone(o: StartOptions = {}): Promise<void> {
     const m = await import('./online.ts'), seed = o.seed ?? (crypto.getRandomValues(new Uint32Array(1))[0]! >>> 0); this.closeRound(); this.mode = 'round'; while (this.stack.length) this.drop(this.stack.pop()!); this.previews.pause(); this.hud.root.style.display = '';

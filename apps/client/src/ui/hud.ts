@@ -41,7 +41,7 @@ export class Hud {
     this.crownTag.style.display = 'none'; this.boss.style.display = 'none'; this.riddle.style.display = 'none';
   }
   reset(): void {
-    this.shownSize = 0; this.banner.className = 'hud-banner'; this.hint.className = 'hud-hint'; this.riddle.style.display = 'none'; this.vig = 0; this.dark.style.opacity = '0'; this.bannerTimer = this.hintTimer = 0; this.combo.textContent = '';
+    this.root.querySelectorAll('.hud-gem, .hud-gemfly').forEach((e) => e.remove()); this.root.classList.remove('riddling'); this.shownSize = 0; this.banner.className = 'hud-banner'; this.hint.className = 'hud-hint'; this.riddle.style.display = 'none'; this.vig = 0; this.dark.style.opacity = '0'; this.bannerTimer = this.hintTimer = 0; this.combo.textContent = '';
     for (const l of this.labels) { l.id = -1; l.el.style.display = 'none'; }
   }
   say(text: string, tone: 'gold' | 'bad' | 'good' | 'plain' = 'plain', seconds = 1.8, small = ''): void {
@@ -56,8 +56,8 @@ export class Hud {
   tip(text: string, seconds = 4): void { setText(this.hint, text); this.hint.className = 'hud-hint on'; this.hintTimer = seconds; }
   flashVignette(k: number): void { this.vig = Math.max(this.vig, k); }
   showRiddle(r: RiddleDef, order: number[], stage: 'read' | 'pick' | 'off'): void {
-    if (stage === 'off') { this.riddle.style.display = 'none'; return; }
-    this.riddle.style.display = ''; this.riddle.className = `hud-riddle ${stage}`;
+    if (stage === 'off') { this.riddle.style.display = 'none'; this.root.classList.remove('riddling'); return; }
+    this.root.classList.add('riddling'); this.riddle.style.display = ''; this.riddle.className = `hud-riddle ${stage}`;
     this.riddle.replaceChildren(h('p', null, r.text), h('div', null, order.map((i) => { const a = ANSWER_ICONS.find((x) => x.id === r.answers[i])!; return h('span', null, h('i', { html: `<svg viewBox="0 0 48 48">${a.svg}</svg>` }), a.word); })));
   }
   /** answer icons above wave snakes */

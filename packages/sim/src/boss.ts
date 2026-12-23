@@ -334,7 +334,7 @@ export class BossBrain {
         w.open = false;
         if (w.armor) { w.armor = false; w.open = false; r.events.add('bossCrack', h.id, this.snake.id, bx, by); }
         else {
-          const cut = h.size * BOSS.biteShare * (1 + BOSS.cleanBonus * Math.min(BOSS.cleanMax, this.clean)); this.clean++;
+          const cut = h.size * BOSS.biteShare; this.clean++;
           this.snake.size = Math.max(1, this.snake.size - cut); r.bites++;
           r.events.add('bossBite', h.id, this.snake.id, bx, by, cut);
         }

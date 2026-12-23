@@ -184,6 +184,8 @@ export class BossView {
     if (!this.common) { this.common = commonKits(this.shadow); this.shared = Object.values(this.common) as Pieces[]; for (const p of this.shared) this.group.add(p.mesh); }
     if (!this.kits[i]) { const k = this.kits[i] = bossKits(i, this.shadow); this.lists[i] = Object.values(k) as Pieces[]; for (const p of this.lists[i]!) this.group.add(p.mesh); }
     this.boss = null; this.goneT = -1;
+    // Nothing of an earlier fight may stay on the table.
+    for (const list of [...Object.values(this.lists), this.shared]) for (const p of list ?? []) p.mesh.count = 0;
   }
 
   update(r: Viewable, time: number, dt: number): void {
