@@ -87,7 +87,7 @@ export class App {
     old.el.replaceWith(s.el); for (const f of old.leave) f(); this.stack.push(s); s.el.querySelectorAll('.scroll').forEach((e, i) => { e.scrollTop = at[i] ?? 0; });
   }
   get depth(): number { return this.stack.length; }
-  toast(text: string, ic = 'star', small = ''): void { const e = h('div.toast', null, icon(ic, 30), h('span', null, h('b', null, text), small ? h('small', null, small) : null)); this.toasts.append(e); if (this.toasts.children.length > 3) this.toasts.firstElementChild!.remove(); setTimeout(() => e.classList.add('bye'), 3200); setTimeout(() => e.remove(), 3600); }
+  toast(text: string, ic = 'star', small = ''): void { const e = h('div.toast', null, icon(ic, 30), h('span', null, h('b', null, text), small ? h('small', null, small) : null)); this.toasts.append(e); if (this.toasts.children.length > (this.mode === 'home' ? 1 : 3)) this.toasts.firstElementChild!.remove(); setTimeout(() => e.classList.add('bye'), 3200); setTimeout(() => e.remove(), 3600); }
   /** Call after anything that may have changed progress. */
   changed(): void { for (const id of checkAchievements(this.p)) this.praise(id); this.store.save(); }
   praise(id: string): void { const a = ACHIEVEMENTS.find((x) => x.id === id); if (a) { this.toast(a.name, 'medal', a.line); this.sfx('unlock'); } }

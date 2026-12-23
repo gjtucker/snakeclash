@@ -4,12 +4,12 @@
  *   npm run playtest -- path screens   only those parts
  * Screenshots go to artifacts/playtest/. Frame rates here mean nothing: this draws in software.
  */
-import { spawn } from 'node:child_process';
+import { execSync, spawn } from 'node:child_process';
 import { existsSync, mkdirSync, mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import type { Page } from 'playwright';
-import { launch, serve } from '../browser.ts';
+import { launch, serve, serveFolder } from '../browser.ts';
 
 const OUT = 'artifacts/playtest/'; mkdirSync(OUT, { recursive: true });
 const only = process.argv.slice(2), problems: string[] = [], t0 = Date.now(), PHONE = { width: 390, height: 844 }, DESK = { width: 1280, height: 720 };
@@ -110,7 +110,14 @@ const PARTS: Record<string, () => Promise<void>> = {
     await two.fill('.codebox', code); await two.click('.friends .btn:has-text("Join")'); await two.waitForSelector('.lobby .btn:has-text("Ready")'); await two.click('.lobby .btn:has-text("Ready")'); await one.waitForTimeout(600); await look(one, 'lobby'); await shot(one, 'online-lobby'); await one.click('.lobby .btn:has-text("Start now")');
     for (const p of [one, two]) await until(p, `document.querySelector('.hud').style.display !== 'none' && document.querySelector('.hud-size').textContent`); await one.waitForTimeout(5000); await shot(one, 'online-round');
     for (const p of [one, two]) await p.waitForSelector('.podium', { timeout: 120000 }); await one.waitForTimeout(500); await shot(one, 'online-results'); const top = await Promise.all([one, two].map((p) => p.textContent('.podium li:first-child .n, .podium li:first-child button'))); if (top[0]!.replace(/You/, '') !== top[1]!.replace(/You/, '') && !top.some((t) => t!.includes('You'))) bad('online', `different winners: ${top.join(' / ')}`);
-    await one.evaluate(`window.__game.app.hangUp(); window.__game.app.goHome(); window.__game.open('boards')`); await one.click('.tabs button:has-text("Online")'); await one.waitForSelector('.line'); await shot(one, 'online-boards'); say(`online: room ${code}, one round, both see the same podium`); await one.context().close(); await two.context().close();
+    await one.evaluate(`window.__game.app.hangUp(); window.__game.app.goHome(); window.__game.open('boards')`); await one.click('.tabs button:has-text("Online")'); /* nobody has a win when a bot took the crown, but both people have a size */ await one.click('.tabs button:has-text("Biggest size")'); await one.waitForSelector('.line'); const listed = await one.locator('.line').count(); if (listed < 2) bad('online boards', `${listed} people listed, not 2`); await shot(one, 'online-boards'); say(`online: room ${code}, one round, both see the same podium`); await one.context().close(); await two.context().close();
+  },
+  /** the real build once online, then the server is gone: the app must still open and play */
+  async offline() {
+    const dir = mkdtempSync(join(tmpdir(), 'snake-real-')); execSync(`npx vite build --config apps/client/vite.config.ts --outDir ${dir} --emptyOutDir`, { stdio: 'ignore' });
+    const w = await serveFolder(dir), p = await open('offline', '', PHONE, w.url); await until(p, 'navigator.serviceWorker && navigator.serviceWorker.controller'); await p.waitForTimeout(1500);
+    w.stop(); if (await fetch(w.url).then(() => true, () => false)) bad('offline', 'the server is still there'); await p.reload(); await p.locator('.btn.go').first().dispatchEvent('click'); await p.waitForSelector('.hud', { state: 'visible' }); await p.waitForTimeout(6000); await shot(p, 'offline');
+    if (!(await p.textContent('.hud-size'))) bad('offline', 'no size on screen'); say(`offline: server gone, page reloaded, playing at size ${await p.textContent('.hud-size')}`); await p.context().close(); rmSync(dir, { recursive: true, force: true });
   },
   /** the one-file build, from disk, without a server */
   async single() {

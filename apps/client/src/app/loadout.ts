@@ -24,7 +24,7 @@ export function loadout(app: App): HTMLElement {
   }); paint();
   return page(app, `World ${full(w)}`, [
     h('div.versus', null, h('div.side', null, box, h('b', null, skin.name), btn(app, 'Change skin', () => { void import('./shop.ts').then((m) => app.open(m.shop)); }, { size: 'small' })), h('i.vs', null, 'vs'),
-      h('div.side.them', null, h('div.stage', null, app.previews.still('boss-' + boss.id, 190, 'head')), h('b', null, boss.name), h('small', null, `Size ${shortNumber(bossSize(w))}`))),
+      h('div.side.them', null, h('div.stage', null, app.previews.still('boss-' + boss.id, 190)), h('b', null, boss.name), h('small', null, `Size ${shortNumber(bossSize(w))}`))),
     h('p.note', null, icon('star', 20), h('span', null, h('b', null, b.name + '. '), b.feature + '.')), mod !== 'none' ? h('p.note', null, icon('flame', 20), h('span', null, h('b', null, app.modName(mod) + ' boss. '), app.modLine(mod) + '.')) : null,
     h('h2', null, 'Boosters', p.boosters === 0 ? btn(app, 'Get boosters', () => { void import('./boosters.ts').then((m) => app.open(m.boosters)); }, { icon: 'booster', size: 'small' }) : left), h('div.boosters', null, slots),
   ], { foot: [go], purse: ['boosters'], cls: 'loadout' });
