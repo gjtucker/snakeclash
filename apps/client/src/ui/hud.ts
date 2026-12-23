@@ -36,7 +36,7 @@ export class Hud {
     this.root = h('div.hud', null, this.dark, this.vignette, layer, this.coilRing, this.coilText,
       h('div.hud-left', null, h('div.hud-me', null, this.crownTag, this.size), this.combo, this.list),
       h('div.hud-mid', null, this.timer, this.goal, this.goalText, this.boss), h('div.hud-right', null, this.pause, this.map),
-      this.riddle, this.banner, this.hint, this.stick, this.dash);
+      ...this.warns, this.riddle, this.banner, this.hint, this.stick, this.dash);
     this.ctx = this.map.getContext('2d')!;
     this.crownTag.style.display = 'none'; this.boss.style.display = 'none'; this.riddle.style.display = 'none';
   }
@@ -44,6 +44,7 @@ export class Hud {
     this.root.querySelectorAll('.hud-gem, .hud-gemfly').forEach((e) => e.remove()); this.root.classList.remove('riddling'); this.shownSize = 0; this.banner.className = 'hud-banner'; this.hint.className = 'hud-hint'; this.riddle.style.display = 'none'; this.vig = 0; this.dark.style.opacity = '0'; this.bannerTimer = this.hintTimer = 0; this.combo.textContent = '';
     for (const l of this.labels) { l.id = -1; l.el.style.display = 'none'; }
   }
+  private readonly warns = Array.from({ length: 3 }, () => h('i.hud-warn', { html: '<svg viewBox="0 0 30 30"><path d="M25 15 7 25 11 15 7 5z"/></svg>' }));
   private readonly cardX = [0, 0, 0, 0]; private readonly cardY = [0, 0, 0, 0];
   get riddling(): boolean { return this.root.classList.contains('riddling'); }
   /** where the riddle panel ends, measured once when it changes */
@@ -105,6 +106,17 @@ export class Hud {
     }
     for (let i = used; i < LABELS; i++) { const l = this.labels[i]!; if (l.id !== -1) { l.id = -1; l.kind = ''; l.text = ''; l.el.style.display = 'none'; } }
 
+    // arrows at the edge: bigger snakes just outside the picture that are coming this way
+    let w = 0;
+    if (r.phase === 'arena') for (let i = 0; i < r.snakes.length && w < 3; i++) {
+      const s = r.snakes[i]!; if (!s.alive || s.leaving || i === meId || s.size < me.size * 1.05 || (s.kind !== 'bot' && s.kind !== 'player')) continue;
+      const dx = me.x - s.x, dy = me.y - s.y, d = Math.hypot(dx, dy); if (d > 34 || Math.cos(s.heading - Math.atan2(dy, dx)) < 0.5) continue;
+      view.project(s.x, 0.8, s.y, p); if (p.ok && p.x > 6 && p.x < innerWidth - 6 && p.y > 6 && p.y < innerHeight - 6) continue;
+      const cx = innerWidth / 2, cy = innerHeight / 2, ex = (p.ok ? p.x - cx : cx - p.x) || 1, ey = (p.ok ? p.y - cy : cy - p.y) || 1, k = Math.min((cx - 24) / Math.abs(ex), (cy - 24) / Math.abs(ey)), e = this.warns[w++]!;
+      e.style.transform = `translate(${(cx + ex * k).toFixed(0)}px,${(cy + ey * k).toFixed(0)}px) rotate(${Math.atan2(ey, ex).toFixed(2)}rad) scale(${(1.35 - d / 60).toFixed(2)})`; e.classList.add('on');
+    }
+    for (; w < 3; w++) this.warns[w]!.classList.remove('on');
+
     // coil: progress ring over the prey, or an arrow to the thin point when you are the prey
     const coil = me.coiledBy >= 0 ? r.snakes[me.coiledBy]! : null, prey = me.windingTarget >= 0 ? r.snakes[me.windingTarget]! : null;
     if (coil || (prey && prey.alive)) {
@@ -151,7 +163,7 @@ export class Hud {
     for (const s of r.snakes) if ((s.alive || crown) && (s.kind === 'bot' || s.kind === 'player') && s.name) this.rank.push(s);
     this.rank.sort(crown ? (a, b) => b.crownTime - a.crownTime || b.size - a.size : (a, b) => b.size - a.size);
     const mine = this.rank.indexOf(me);
-    const shown = innerWidth < 560 ? 4 : 5;
+    const shown = innerHeight <= 460 ? 3 : innerWidth < 560 ? 4 : 5;
     for (let i = 0; i < 5; i++) {
       const row = this.rows[i]!, at = i === shown - 1 && mine > i ? mine : i, s = i < shown ? this.rank[at] : undefined;
       if (!s) { row.li.style.display = 'none'; continue; }

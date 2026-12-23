@@ -10,7 +10,7 @@ export type BossId = 'dunehorn' | 'vitrelle' | 'briar' | 'mainspring' | 'galehus
 export type ModifierId = 'none' | 'splitting' | 'armored' | 'frost' | 'mirrored' | 'swift' | 'magnetic' | 'thorned' | 'eclipse';
 export type AttackId =
   | 'charge' | 'burrow' | 'shards' | 'beam' | 'vines' | 'mortar' | 'gears' | 'pistons' | 'lightning' | 'gust' | 'lava' | 'meteors';
-export interface BossDef { id: BossId; name: string; title: string; line: string; attacks: [AttackId, AttackId]; radius: number; length: number; speed: number }
+export interface BossDef { id: BossId; name: string; title: string; line: string; attacks: [AttackId, AttackId]; radius: number; length: number; speed: number; /** how long it rests after an attack, relative to the others: evens out attacks that are harder to read */ rest: number }
 export interface ModifierDef { id: ModifierId; name: string; line: string }
 
 /** All colors are 0xRRGGBB numbers in sRGB. */

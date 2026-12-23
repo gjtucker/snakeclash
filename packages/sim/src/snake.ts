@@ -1,4 +1,4 @@
-import { SNAKE } from '@snake/content';
+import { COIL, SNAKE } from '@snake/content';
 import { PI, dcos, dsin } from './dmath.ts';
 import { lengthOf, radiusOf, turnRateOf } from './formulas.ts';
 
@@ -42,6 +42,8 @@ export class Snake {
 
   // timers in seconds, counting down
   spawnProtect = 0; bumpProtect = 0; biteProtect = 0; coilCooldown = 0; stun = 0; hurtFlash = 0; nearCooldown = 0;
+  /** counts down while somebody has nearly closed a loop around this bot */
+  snare = 0;
   hidden = false;
 
   // coil: what this snake is wrapping
@@ -130,7 +132,7 @@ export function moveHead(s: Snake, dt: number, env: MoveEnv): void {
   const max = s.turnRate * env.turn * dt;
   s.heading += d > max ? max : d < -max ? -max : d;
   if (s.heading > PI) s.heading -= 2 * PI; else if (s.heading < -PI) s.heading += 2 * PI;
-  const v = SNAKE.speed * s.speedMul * env.speed * (s.dashing ? SNAKE.dashFactor : 1) * (s.stun > 0 ? 0.25 : 1);
+  const v = SNAKE.speed * s.speedMul * env.speed * (s.dashing ? SNAKE.dashFactor : 1) * (s.stun > 0 ? 0.25 : 1) * (s.snare > 0 ? COIL.snareSpeed : 1);
   const c = dcos(s.heading), sn = dsin(s.heading);
   let nx = s.x + (c * v + s.kx + env.driftX) * dt, ny = s.y + (sn * v + s.ky + env.driftY) * dt;
   s.kx *= 0.86; s.ky *= 0.86;

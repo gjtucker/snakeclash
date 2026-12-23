@@ -64,7 +64,7 @@ function forage(r: Round, s: Snake): void {
         const facing = 0.5 + 0.5 * dcos(wrap(datan2(-oy, -ox) - o.heading));
         const w = ((1 - d / V) ** 2) * (0.45 + facing) * (s.brain === 'coward' ? 1.5 : 1);
         fx -= (ox / d) * w; fy -= (oy / d) * w; fear += w; if (d < closest) closest = d;
-      } else if (s.size >= seen * CONTACT.devourRatio && o.spawnProtect <= 0) {
+      } else if (s.size >= seen * CONTACT.devourRatio && o.spawnProtect <= 0 && !(o.kind === 'player' && r.cfg.mode === 'solo' && r.played < BOT.truce)) {
         const greed = pilot ? 0.25 + 0.95 * k : BOT.greed * (s.brain === 'hunter' ? 2 : s.brain === 'crown' ? 1.2 : 0.5);
         const sc = (greed * Math.sqrt(o.size / s.size) * (o.id === s.goalId ? 1.3 : 1)) / (d + 5);
         if (sc > preyScore) { preyScore = sc; prey = o; }

@@ -55,12 +55,14 @@ export const CONTACT = {
   knockSpeed: 13,
   spawnProtect: 3,
   /** safe seconds at the start of a round, counted from "go" */
-  startProtect: 4,
+  startProtect: 5,
 } as const;
 
 export const COIL = {
-  windingToClose: 4.3,
-  windingToShow: 2.1,
+  windingToClose: 3.7,
+  windingToShow: 1.7,
+  /** a bot that is mostly encircled hesitates: it slows to this for a moment */
+  snareFrom: 0.3, snareSpeed: 0.66,
   reach: 8.5,
   minLength: 11,
   chargeSeconds: 1,
@@ -77,6 +79,8 @@ export const CROWN = {
   takeRatio: 1.02,
   /** in solo rounds food comes to the King from this much further away */
   pull: 0.9,
+  /** in solo rounds a bot grows this much slower while it is King, so the crown keeps moving */
+  botKing: 0.4,
   /** Crown Arena: growth is normal at this many times the room's middle size, slower above it, faster below it */
   par: 1.7, slowest: 0.08, fastest: 2.2,
   /** Crown Arena: the King drops this share of its size per second once it is `heavyFrom` times the middle size, as food for everybody */
@@ -119,12 +123,16 @@ export const ARENA = {
 export const BOT = {
   /** ordinary bots grow slower than a player from the same food, so a round has room at the top */
   growth: 0.3,
+  /** a person bitten below the starting size grows this much faster until back at it */
+  regrow: 3,
   /** this many bots keep up with the boss's extra growth, so high worlds still have someone to fear */
   rivals: 2, rivalExponent: 1,
   /** scales how readily bots chase smaller snakes */
   greed: 0.35,
   /** share of each brain: grazer, hunter, coward, crown chaser; the rest are coilers */
-  mix: [0.38, 0.14, 0.2, 0.14],
+  mix: [0.36, 0.14, 0.16, 0.14],
+  /** bots do not hunt a person this early in a solo round (seconds) */
+  truce: 11,
   /** respawn size grows with time: startSize x (respawnBase + minutes x respawnGrow x random) */
   /** nobody starts closer to the player than this; bigger snakes start out of sight */
   startGap: 19, startGapBig: 34,
@@ -145,9 +153,11 @@ export const BOSS = {
   enrageAt: 0.4,
   hitProtect: 1.25,
   weakPoints: 3,
-  recoverSeconds: 3.9,
+  recoverSeconds: 2.2,
   /** a dodged attack leaves the boss open for this much longer */
-  cleanSeconds: 5,
+  cleanSeconds: 3.4,
+  /** ... and every spot bitten in that opening glows once more after this long */
+  againSeconds: 1,
   warnSeconds: 1.05,
   enragedWarnSeconds: 0.9,
   roamSeconds: 0.6,

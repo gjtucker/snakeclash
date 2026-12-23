@@ -152,3 +152,6 @@ h1, h2 { font-family: var(--display); font-weight: 400; margin: 0; line-height: 
   .loadout .scroll, .worlds .scroll { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr); gap: 8px 16px; align-content: start; } .loadout .scroll > *, .worlds .scroll > * { grid-column: 2; margin: 0; } .loadout .versus, .worlds .worldcard { grid-column: 1; grid-row: 1 / span 6; align-self: start; }
   .loadout .booster { min-height: 48px; padding: 4px 8px; } .loadout .booster small { display: none; } .worlds .worldcard { grid-template-columns: 72px 1fr; } .worlds .worldcard .biome { width: 72px; height: 72px; } .worlds .worldcard { padding: 8px; gap: 6px 12px; } .worlds .foe { grid-column: 1 / -1; max-width: none; display: grid; grid-template-columns: 48px auto 1fr; align-items: center; gap: 4px 10px; text-align: left; } .worlds .foe .boss { width: 48px; height: 48px; }
 }
+
+.reward b.long { font-size: calc(14px * var(--fs)); overflow-wrap: normal; white-space: nowrap; } .warpnum { font-size: clamp(40px, 11vw, 100px); white-space: nowrap; } .postcard b { white-space: nowrap; }
+.tabs button { min-width: 0; font-size: min(calc(14px * var(--fs)), 4vw); } @media (max-width: 560px) { .tabs button { white-space: normal; line-height: 1.1; padding: 5px 5px; } }

@@ -142,6 +142,12 @@ export class Round {
     }
     this.makeZones();
     if (cfg.bossAt === undefined) {
+      // Two small neighbours in plain sight: somebody to look at during the countdown, and a first bite to go for.
+      const p = this.snakes[0]!;
+      for (let i = 0; i < 2 && cfg.mode === 'solo' && total > BOT.rivals + 3; i++) {
+        const s = this.snakes[1 + BOT.rivals + i]!, a = p.heading + (i ? -1 : 1) * this.rng.range(0.3, 0.65), d = 9 + i * 4;
+        s.setSize(p.size * this.rng.range(0.5, 0.72), true); s.startSize = s.peak = s.size; s.brain = 'grazer'; s.place(p.x + dcos(a) * d, p.y + dsin(a) * d, wrap(p.heading + (i ? 1.2 : -1.2)));
+      }
       for (let i = 0; i < FOOD.pellets; i++) this.scatterPellet();
       for (let i = 0; i < FOOD.clusters; i++) this.spawnCluster();
       if (cfg.intro) this.introTrail();
@@ -356,6 +362,7 @@ export class Round {
     if (s.coilCooldown > 0) s.coilCooldown -= DT;
     if (s.nearCooldown > 0) s.nearCooldown -= DT;
     if (s.stun > 0) s.stun -= DT;
+    if (s.snare > 0) s.snare -= DT;
     if (s.hurtFlash > 0) s.hurtFlash -= DT;
     if (s.comboTimer > 0) { s.comboTimer -= DT; if (s.comboTimer <= 0) s.combo = 0; }
     if (s.leaving) { s.presence -= DT / 1.1; if (s.presence <= 0) { s.alive = false; s.presence = 0; s.leaving = false; s.respawn = -1; } }
@@ -633,6 +640,7 @@ export class Round {
     const m = s.mods;
     let g = amount * m.all * (food ? m.food : 1);
     if (this.played < m.frenzyUntil) g *= BOOSTER.frenzyFactor;
+    if (this.cfg.mode === 'solo' && this.phase === 'arena') { if (s.kind === 'bot') { if (s.id === this.kingId) g *= CROWN.botKing; } else if (food && s.size < SNAKE.startSize) g *= BOT.regrow; }
     if (this.cfg.mode === 'crown') g *= clamp((CROWN.par * this.middle) / s.size, CROWN.slowest, CROWN.fastest);
     s.setSize(s.size + g); s.eaten += g;
     return g;
@@ -712,6 +720,7 @@ export class Round {
     const m = Math.abs(best);
     a.winding = clamp((m - COIL.windingToShow) / (COIL.windingToClose - COIL.windingToShow), 0, 1);
     a.windingTarget = a.winding > 0 ? who : -1;
+    if (who >= 0 && a.kind === 'player' && a.winding > COIL.snareFrom && this.snakes[who]!.kind === 'bot') this.snakes[who]!.snare = 0.3;
     if (m < COIL.windingToClose || who < 0) return;
     const b = this.snakes[who]!;
     this.releaseCoil(b, 'coilEnd');

@@ -96,3 +96,10 @@ button { font: inherit; color: inherit; border: 0; background: none; padding: 0;
 
 /* While the answers swim, the riddle shrinks into the corner the ranking left free. */
 .hud-riddle.pick { left: calc(12px + var(--sal)); transform: none; animation: none; width: auto; max-width: min(calc(100vw - 142px), 380px); text-align: left; padding: 7px 11px; } .hud-riddle.pick p { font-size: calc(14px * var(--fs)); line-height: 1.2; }
+
+/* A phone held sideways has little height: one-line banners under the clock, and the riddle docked to the left. */
+@media (max-height: 460px) {
+  .hud-banner { top: 92px; } .hud-banner b { font-size: calc(26px * var(--fs)); -webkit-text-stroke-width: 7px; } .hud-banner span { font-size: calc(13px * var(--fs)); margin-top: 1px; } .riddling .hud-banner { top: auto; bottom: 26px; }
+  .hud-riddle, .hud-riddle.pick { left: calc(12px + var(--sal)); transform: none; animation: none; width: auto; max-width: min(38vw, 330px); padding: 7px 10px; text-align: left; } .hud-riddle p { font-size: calc(14px * var(--fs)); line-height: 1.2; } .hud-riddle div { gap: 8px; justify-content: flex-start; } .hud-riddle svg { width: 28px; height: 28px; }
+}
+.hud-warn { position: absolute; left: 0; top: 0; width: 30px; height: 30px; margin: -15px; pointer-events: none; opacity: 0; transition: opacity .15s; } .hud-warn.on { opacity: 1; } .hud-warn path { fill: var(--tomato, #f2542d); stroke: var(--ink); stroke-width: 3; stroke-linejoin: round; }

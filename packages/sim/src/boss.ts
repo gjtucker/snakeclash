@@ -71,7 +71,7 @@ export class HazardPool {
 export const HAZARD_CODE: Record<HazardKind, number> = { circle: 0, line: 1, ring: 2, shot: 3, pool: 4 };
 
 export type BossState = 'enter' | 'roam' | 'warn' | 'attack' | 'recover' | 'stun' | 'dazed' | 'gone';
-export interface WeakPoint { d: number; open: boolean; armor: boolean }
+export interface WeakPoint { d: number; open: boolean; armor: boolean; /** already lit a second time in this opening */ again: boolean; /** seconds until it lights up again */ back: number }
 const v: Vec = { x: 0, y: 0 };
 
 export class BossBrain {
@@ -97,7 +97,7 @@ export class BossBrain {
     this.snake = s; this.startSize = s.size; this.gate = r.gateSize;
     this.attack = r.bossDef.attacks[0];
     this.warnBase = r.cfg.relaxed ? RELAXED.bossWarn : 1;
-    for (let i = 0; i < BOSS.weakPoints; i++) this.weak.push({ d: s.length * (0.3 + 0.25 * i), open: false, armor: r.modifier === 'armored' });
+    for (let i = 0; i < BOSS.weakPoints; i++) this.weak.push({ d: s.length * (0.3 + 0.25 * i), open: false, armor: r.modifier === 'armored', again: false, back: 0 });
     r.hazards.mirror = r.modifier === 'mirrored';
   }
   get exposed(): boolean { return this.state === 'recover' || this.state === 'stun' || this.state === 'dazed'; }
@@ -132,8 +132,9 @@ export class BossBrain {
         break;
       case 'warn': case 'attack': this.runAttack(r, p); break;
       case 'recover':
+        for (const w of this.weak) if (w.back > 0 && (w.back -= DT) <= 0) w.open = true;
         this.speed = r.bossDef.speed * 0.62;
-        if (this.clock > (BOSS.recoverSeconds + (r.modifier === 'armored' ? BOSS.armoredRest : 0) + (this.dodged ? BOSS.cleanSeconds : 0)) * (this.raging ? 0.86 : 1)) { this.close(); this.go('roam'); }
+        if (this.clock > r.bossDef.rest * (BOSS.recoverSeconds + (r.modifier === 'armored' ? BOSS.armoredRest : 0) + (this.dodged ? BOSS.cleanSeconds : 0)) * (this.raging ? 0.86 : 1)) { this.close(); this.go('roam'); }
         break;
       case 'stun': this.speed = 0; if (this.clock > BOSS.stunSeconds) { this.close(); this.go('roam'); } break;
       case 'dazed': this.speed = r.bossDef.speed * 0.45; break;
@@ -165,7 +166,7 @@ export class BossBrain {
   }
   /** Once it rages, one weak point always rests, so finding the glowing ones matters. */
   private open(all = false): void { const rest = this.attacksDone % this.weak.length; this.weak.forEach((w, i) => { w.open = all || !this.raging || i !== rest; }); }
-  private close(): void { for (const w of this.weak) w.open = false; }
+  private close(): void { for (const w of this.weak) { w.open = w.again = false; w.back = 0; } }
 
   private startAttack(r: Round): void {
     this.attack = r.bossDef.attacks[this.attacksDone % 2]!;
@@ -284,10 +285,10 @@ export class BossBrain {
         break;
       }
       case 'lava':
-        this.speed = t < W ? 2 : r.bossDef.speed * 1.25;
+        this.speed = t < W ? 2 : r.bossDef.speed * 1.12;
         this.aim = toP;
         if (this.rep === 0) { this.rep = 1; hz.add('circle', a, { x: b.x, y: b.y, r: 4, warn: W, life: 0.2, soft: true }); this.nextAt = W; }
-        if (t >= this.nextAt && t < W + 3.4) { this.nextAt += 0.17; hz.add('pool', a, { x: b.x, y: b.y, r: 3.1, warn: 0.5, life: 4.2 + more }); }
+        if (t >= this.nextAt && t < W + 3.4) { this.nextAt += 0.17; hz.add('pool', a, { x: b.x, y: b.y, r: 2.7, warn: 0.6, life: 2.4 + more * 0.6 }); }
         if (t > W + 3.5) this.finishAttack(r);
         break;
       case 'meteors':
@@ -335,7 +336,7 @@ export class BossBrain {
     if (this.exposed) {
       for (const w of this.weak) {
         if (!w.open || Math.abs(w.d - dist) > 2.7) continue;
-        w.open = false;
+        w.open = false; if (this.dodged && !w.again) { w.again = true; w.back = BOSS.againSeconds; }
         if (w.armor) { w.armor = false; w.open = false; r.events.add('bossCrack', h.id, this.snake.id, bx, by); }
         else {
           const cut = h.size * BOSS.biteShare; this.clean++;
