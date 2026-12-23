@@ -111,9 +111,17 @@ export class GameView {
     const boss = r.phase === 'boss' && r.boss && r.boss.snake.alive, narrow = Math.min(1, this.w / this.h);
     let goal = (17 + me.radius * 11) * (narrow < 0.8 ? 1.42 : 1.12);
     let tx = hx + Math.cos(me.heading) * (2.2 + me.radius), ty = hy + Math.sin(me.heading) * (2.2 + me.radius);
-    if (boss) { const b = r.boss!.snake, st = r.boss!.state; goal = Math.max(goal, narrow < 0.8 ? 46 : 38) * (st === 'enter' ? 1.38 : 1); const w = st === 'enter' ? 0.64 : st === 'dazed' ? 0.42 : 0.2, lx = goal * 0.2 * this.camera.aspect, ly = goal * 0.22;
-      // Lean toward the boss, but never so far that the player leaves the picture.
-      tx = Math.max(hx - lx, Math.min(hx + lx, hx * (0.92 - w) + b.x * w)); ty = Math.max(hy - ly, Math.min(hy + ly, hy * (0.92 - w) + b.y * w)); }
+    if (boss) {
+      const b = r.boss!.snake, st = r.boss!.state, phone = narrow < 0.8, dx = Math.abs(b.x - hx), dy = Math.abs(b.y - hy);
+      goal = Math.max(goal, phone ? 46 : 38); let w = 0.12;
+      if (!b.hidden) {
+        // Keep its face in the picture: back off while that helps, and lean toward it. When it is too far away for that, the player comes first.
+        w = 0.44; goal = Math.min(phone ? 66 : 52, Math.max(goal, (dx + 6) / (0.52 * this.camera.aspect), (dy + 7) / 0.74));
+      }
+      if (st === 'enter') goal *= 1.2;
+      const lx = goal * 0.23 * this.camera.aspect, ly = goal * 0.27;
+      tx = Math.max(hx - lx, Math.min(hx + lx, hx * (1 - w) + b.x * w)); ty = Math.max(hy - ly, Math.min(hy + ly, hy * (1 - w) + b.y * w));
+    }
     // Arriving and swallowing are the two moments to see both faces: aim between them and back off until they fit.
     if (r.boss && (boss ? r.boss.state === 'enter' || r.boss.ready : r.phase === 'over' && r.boss.state === 'gone')) {
       const b = r.boss.snake, dx = Math.abs(b.x - hx) + 7, dy = Math.abs(b.y - hy) + 9; tx = (hx + b.x) / 2; ty = (hy + b.y) / 2; goal = Math.min(narrow < 0.8 ? 80 : 60, Math.max(goal, dx / (0.48 * this.camera.aspect), dy / 0.72));
