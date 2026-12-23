@@ -135,7 +135,7 @@ export class Round {
       this.spawnBot(s, a, r, true);
       // Nobody starts in the player's lap.
       const p = this.snakes[0]!;
-      for (let t = 0; t < 12 && cfg.mode === 'solo' && (s.x - p.x) ** 2 + (s.y - p.y) ** 2 < 19 * 19; t++) {
+      for (let t = 0; t < 30 && cfg.mode === 'solo' && (s.x - p.x) ** 2 + (s.y - p.y) ** 2 < (s.size > p.size ? BOT.startGapBig : BOT.startGap) ** 2; t++) {
         const b = this.rng.range(0, TAU), q = ARENA.radius * this.rng.range(0.3, 0.92);
         s.place(dcos(b) * q, dsin(b) * q, wrap(b + PI));
       }
@@ -152,7 +152,7 @@ export class Round {
       this.gateSize = cfg.bossAt; this.edge = ARENA.bossRadius; this.setPhase('gate');
       this.clock = ARENA.gateSeconds - 2.2;
     }
-    if (cfg.riddle && cfg.mode === 'solo' && !cfg.intro) this.riddleAt = this.rng.range(RIDDLE.windowStart, RIDDLE.windowEnd);
+    if (cfg.riddle && cfg.mode === 'solo') this.riddleAt = this.rng.range(RIDDLE.windowStart, RIDDLE.windowEnd);
     this.food.rebuild();
     this.rebuildBodies();
     this.updateCrown();
@@ -176,7 +176,7 @@ export class Round {
     const size = SNAKE.startSize * (p.headStart ? BOOSTER.headStart : 1);
     s.setSize(size, true); s.startSize = size; s.peak = size;
     s.place(dcos(angle) * r, dsin(angle) * r, wrap(angle + PI));
-    s.spawnProtect = CONTACT.spawnProtect; s.combo = 0; s.coilTarget = s.coiledBy = -1; s.dashLatch = false;
+    s.spawnProtect = CONTACT.startProtect; s.combo = 0; s.coilTarget = s.coiledBy = -1; s.dashLatch = false;
     if (this.cakes[i] === undefined) this.cakes[i] = 0;
   }
 
@@ -186,12 +186,14 @@ export class Round {
     s.kind = 'bot'; s.player = -1; s.alive = true; s.leaving = false; s.presence = first ? 1 : 0;
     s.name = c.botNames?.length ? c.botNames[(s.id * 7 + this.gen[s.id]! * 13 + (c.seed % 97)) % c.botNames.length]! : 'Bot ' + s.id;
     s.skin = c.botSkins?.length ? rng.pick(c.botSkins) : '';
+    // Nobody but you wears your skin.
+    for (let t = 0; t < 8 && c.players.some((q) => q.skin === s.skin); t++) s.skin = c.botSkins?.length ? rng.pick(c.botSkins) : 'none';
     const roll = rng.next();
     s.brain = c.intro ? 'grazer' : this.pickBrain(roll);
     s.skill = c.relaxed || c.intro ? RELAXED.botSkill * rng.range(0.5, 1.2) : clamp(rng.range(0.25, 0.8) + Math.min(0.15, this.world * 0.004), 0, 0.95);
     let size: number;
     if (c.mode === 'crown') size = SNAKE.startSize;
-    else if (first) size = SNAKE.startSize * (c.intro ? rng.range(0.4, 0.75) : 0.55 + 1.7 * rng.next() * rng.next() + rng.range(0, 0.3));
+    else if (first) size = SNAKE.startSize * (c.intro ? rng.range(0.55, 1.45) : 0.55 + 1.7 * rng.next() * rng.next() + rng.range(0, 0.3));
     else size = SNAKE.startSize * (BOT.respawnBase + (this.played / 60) * BOT.respawnGrow * rng.range(0.2, 1.6) * (c.intro ? 0.35 : 1));
     const rival = s.id - c.players.length < BOT.rivals;
     s.mods = plainMods(); s.mods.all = c.mode === 'crown' ? 1 : (rival ? Math.pow(neededPower(this.world), BOT.rivalExponent) : this.botGrowth) * BOT.growth;
@@ -348,7 +350,7 @@ export class Round {
   }
 
   private tickTimers(s: Snake): void {
-    if (s.spawnProtect > 0) s.spawnProtect -= DT;
+    if (s.spawnProtect > 0 && this.phase !== 'countdown') s.spawnProtect -= DT;
     if (s.bumpProtect > 0) s.bumpProtect -= DT;
     if (s.biteProtect > 0) s.biteProtect -= DT;
     if (s.coilCooldown > 0) s.coilCooldown -= DT;
@@ -427,8 +429,9 @@ export class Round {
     b.kind = 'boss'; b.fixedBody = true; b.alive = true; b.presence = 0; b.leaving = false; b.name = this.bossDef.name; b.skin = 'boss-' + this.bossDef.id;
     b.radius = this.bossDef.radius; b.length = b.targetLength = this.bossDef.length;
     b.size = b.startSize = b.peak = this.bossRel;
-    const a = datan2(-p.y, -p.x);
-    b.place(dcos(a) * ARENA.bossRadius * 0.55, dsin(a) * ARENA.bossRadius * 0.55, wrap(a + PI));
+    // Straight above or below the player, whichever has more room: that way both heads fit on a phone held upright.
+    const up = p.y > 0 ? -1 : 1, bx = p.x * 0.7, by = clamp(p.y + up * BOSS.entranceGap, -ARENA.bossRadius * 0.8, ARENA.bossRadius * 0.8);
+    b.place(bx, by, wrap(datan2(p.y - by, p.x - bx)));
     this.boss = new BossBrain(this, b);
     this.setPhase('boss');
     this.events.add('bossEnter', b.id, p.id, b.x, b.y, b.size);

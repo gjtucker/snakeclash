@@ -138,8 +138,9 @@ export class Hud {
     for (const s of r.snakes) if ((s.alive || crown) && (s.kind === 'bot' || s.kind === 'player') && s.name) this.rank.push(s);
     this.rank.sort(crown ? (a, b) => b.crownTime - a.crownTime || b.size - a.size : (a, b) => b.size - a.size);
     const mine = this.rank.indexOf(me);
+    const shown = innerWidth < 560 ? 4 : 5;
     for (let i = 0; i < 5; i++) {
-      const row = this.rows[i]!, at = i === 4 && mine > 4 ? mine : i, s = this.rank[at];
+      const row = this.rows[i]!, at = i === shown - 1 && mine > i ? mine : i, s = i < shown ? this.rank[at] : undefined;
       if (!s) { row.li.style.display = 'none'; continue; }
       row.li.style.display = ''; row.li.className = (s === me ? 'me' : '') + (s.id === r.kingId ? ' king' : '');
       row.li.dataset.n = String(at + 1); setText(row.n, s === me ? 'You' : s.name); setText(row.s, crown ? `${Math.floor(s.crownTime)}s` : shortNumber(s.size * r.scale));

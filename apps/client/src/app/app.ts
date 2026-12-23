@@ -118,7 +118,7 @@ export class App {
 
   // ---------------------------------------------------------------- rounds
   private riddle(rng: Rng): RiddlePick | null {
-    if (!this.save.settings.riddles || !this.p.introDone) return null;
+    if (!this.save.settings.riddles) return null;
     const solved = this.p.stats.riddles, roll = rng.next(), level: RiddleLevel = solved < 4 ? (roll < 0.8 ? 1 : 2) : solved < 14 ? (roll < 0.4 ? 1 : roll < 0.85 ? 2 : 3) : roll < 0.2 ? 1 : roll < 0.6 ? 2 : 3;
     const pool = RIDDLES.filter((r) => r.level === level); let left = pool.filter((r) => !this.p.riddles.used.includes(r.id));
     if (!left.length) { const ids = new Set(pool.map((r) => r.id)); this.p.riddles.used = this.p.riddles.used.filter((id) => !ids.has(id)); left = pool; }

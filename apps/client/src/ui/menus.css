@@ -61,7 +61,7 @@ h1, h2 { font-family: var(--display); font-weight: 400; margin: 0; line-height: 
 .stage { display: grid; place-items: center; position: relative; } .stage canvas { display: block; }
 
 /* loadout, worlds */
-.versus { display: grid; grid-template-columns: 1fr auto 1fr; align-items: start; gap: 6px; margin-bottom: 12px; } .versus .vs { margin-top: 76px; } .versus .side > svg, .versus .side .art { height: 170px; } .side { display: flex; flex-direction: column; align-items: center; gap: 4px; text-align: center; min-width: 0; } .side .stage { width: 100%; height: 170px; border: 3px solid var(--ink); border-radius: 18px; background: #cfe0c2; overflow: hidden; } .side .bg { position: absolute; inset: 0; opacity: .7; } .side .boss { position: relative; width: 122px; height: 122px; animation: breathe 2.6s infinite ease-in-out; } .side > b { font: 400 calc(18px * var(--fs))/1.1 var(--display); margin-top: 4px; }
+.versus { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); align-items: start; gap: 6px; margin-bottom: 12px; } .versus .vs { margin-top: 76px; } .versus .side > svg, .versus .side .art { height: 170px; } .side { display: flex; flex-direction: column; align-items: center; gap: 4px; text-align: center; min-width: 0; } .side .stage { width: 100%; height: 170px; border: 3px solid var(--ink); border-radius: 18px; background: #cfe0c2; overflow: hidden; } .side .bg { position: absolute; inset: 0; opacity: .7; } .side .boss { position: relative; width: 122px; height: 122px; animation: breathe 2.6s infinite ease-in-out; } .side > b { font: 400 calc(18px * var(--fs))/1.1 var(--display); margin-top: 4px; }
 .vs { font: 400 calc(26px * var(--fs)) var(--display); color: var(--tomato); font-style: normal; }
 .boosters, .extras, .what { display: grid; grid-template-columns: 1fr 1fr; gap: 9px; } .booster, .extra, .what > div { display: flex; align-items: center; gap: 9px; text-align: left; min-height: 62px; padding: 8px 10px; border: 3px solid var(--deep); border-radius: 16px; background: #fffaf0; position: relative; } .booster b, .extra b { display: block; line-height: 1.15; } .booster[aria-pressed=true], .extra.on { border-color: var(--ink); background: #ffe7ad; } .tick { position: absolute; right: 7px; top: 6px; display: none; } [aria-pressed=true] > .tick { display: block; }
 .what > div { border: 0; background: var(--edge); } .extra.shut { background: none; } .extra.shut b { color: var(--muted); }
@@ -134,3 +134,9 @@ h1, h2 { font-family: var(--display); font-weight: 400; margin: 0; line-height: 
 .versus .side .bg { opacity: .32; }
 @media (max-height: 460px) { .versus .stage { height: 92px; } .versus .vs { margin-top: 34px; } .side .boss { width: 84px; height: 84px; } .ending { gap: 10px; padding: 12px; } }
 .home .next b, .home .where b { white-space: nowrap; }
+.launch .world > span b { white-space: nowrap; overflow-wrap: normal; } .launch .world > span b.long { font-size: calc(13px * var(--fs)); white-space: normal; }
+.launch .world em small { max-width: 78px; }
+.versus .them .thumb { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; } .them .stage { background: #ead9b4; }
+.sheet h2 .btn.small { margin-left: auto; }
+@media (min-width: 561px) and (max-height: 780px) { .versus .stage { height: 132px; } .versus .vs { margin-top: 52px; } .loadout .note { margin: 6px 0; } }
+@media (min-width: 761px) { .launch { grid-template-columns: 330px 270px 270px; justify-content: center; width: auto; max-width: none; } }

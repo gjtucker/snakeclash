@@ -46,8 +46,8 @@ export const HANDMADE: readonly SkinDef[] = [
   rare('narwick', 'Narwick', 15, 'Lancer', 'Tide', 1, pal('Fjord', 0x1f6fae, 0xaee4f2, 0xfff8e6), enamel, 'Bookmarks his own forehead.'),
   rare('lampmoth', 'Wardrobe Guest', 16, 'Mothling', 'Tartan', 1, pal('Tweed', 0xb9864f, 0x4a2a35, 0xffdf8a), felt, 'Ate the coat. Became the coat.'),
 
-  epic('magmallow', 'Magmallow', 58, 'Cubby', 'Magma', 1, pal('Campfire', 0x3a1f22, 0xc93320, 0xffbf3a, 0xff7a22), lit('lacquer', 1.1), 'Toasted outside. Lava inside.', { trail: 'cinders', blade: 'studs' }),
-  epic('stargazer', 'Stargazer Gus', 60, 'Whirligig', 'Constellation', 1, pal('Observatory', 0x1a2452, 0x5f8fe8, 0xffe9a6), lit('lacquer', 0.8), 'Navigates by stars. Lives indoors.', { trail: 'stardust', blade: 'pennants' }),
+  epic('magmallow', 'Magmallow', 64, 'Cubby', 'Magma', 1, pal('Campfire', 0x3a1f22, 0xc93320, 0xffbf3a, 0xff7a22), lit('lacquer', 1.1), 'Toasted outside. Lava inside.', { trail: 'cinders', blade: 'studs' }),
+  epic('stargazer', 'Stargazer Gus', 66, 'Whirligig', 'Constellation', 1, pal('Observatory', 0x1a2452, 0x5f8fe8, 0xffe9a6), lit('lacquer', 0.8), 'Navigates by stars. Lives indoors.', { trail: 'stardust', blade: 'pennants' }),
   epic('koi', 'Koi Polloi', 64, 'Ruffle', 'Koi', 1, pal('Pond', 0xfdf5ea, 0xf0481f, 0x2a2430, 0xffb38a), pearl, 'One of the people. One of the fish.', { trail: 'bubbles', blade: 'frills' }),
   epic('static', 'Static Cling', 75, 'Thicket', 'Volt', 1, pal('Thunderhead', 0x2b2d5c, 0x4b62d8, 0xc6fbff, 0x7ae8ff), lit('enamel', 1), 'Fresh out of the dryer.', { trail: 'sparks', blade: 'quills' }),
   epic('sticky', 'Sticky Business', 86, 'Mothling', 'Honeycomb', 1, pal('Hive', 0x6b3510, 0xffb81c, 0xffe27a, 0xffb52a), lit('glass', 0.55), 'Closes every deal. Cannot let go of the pen.', { trail: 'gilt', blade: 'gossamer' }),

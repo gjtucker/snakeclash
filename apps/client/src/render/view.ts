@@ -114,6 +114,10 @@ export class GameView {
     if (boss) { const b = r.boss!.snake, st = r.boss!.state; goal = Math.max(goal, narrow < 0.8 ? 46 : 38) * (st === 'enter' ? 1.38 : 1); const w = st === 'enter' ? 0.64 : st === 'dazed' ? 0.42 : 0.2, lx = goal * 0.2 * this.camera.aspect, ly = goal * 0.22;
       // Lean toward the boss, but never so far that the player leaves the picture.
       tx = Math.max(hx - lx, Math.min(hx + lx, hx * (0.92 - w) + b.x * w)); ty = Math.max(hy - ly, Math.min(hy + ly, hy * (0.92 - w) + b.y * w)); }
+    // Arriving and swallowing are the two moments to see both faces: aim between them and back off until they fit.
+    if (r.boss && (boss ? r.boss.state === 'enter' || r.boss.ready : r.phase === 'over' && r.boss.state === 'gone')) {
+      const b = r.boss.snake, dx = Math.abs(b.x - hx) + 7, dy = Math.abs(b.y - hy) + 9; tx = (hx + b.x) / 2; ty = (hy + b.y) / 2; goal = Math.min(narrow < 0.8 ? 80 : 60, Math.max(goal, dx / (0.48 * this.camera.aspect), dy / 0.72));
+    }
     if (r.phase === 'gate') goal *= 1.12;
     if (!this.ready) { this.cx = tx; this.cy = ty; this.dist = goal * 1.35; this.ready = true; }
     const k = 1 - Math.exp(-dt * 6);

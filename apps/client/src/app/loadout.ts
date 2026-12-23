@@ -1,10 +1,9 @@
 import { BIOMES, BOOSTER, BOOSTERS, type BoosterId } from '@snake/content';
 import { bossOf, bossSize, biomeIndex, modifierOf, shortNumber } from './facts.ts';
-import { bossArt, biomeArt } from '../ui/art.ts';
 import { h } from '../ui/dom.ts';
 import { icon } from '../ui/icons.ts';
 import type { App } from './app.ts';
-import { art, btn, full, page, skinOr } from './parts.ts';
+import { btn, full, page, skinOr } from './parts.ts';
 
 export const BOOSTER_ICON: Record<BoosterId, string> = { head: 'egg', shield: 'shield', frenzy: 'flame', lure: 'lure' };
 const chosen = new Set<BoosterId>();
@@ -25,8 +24,8 @@ export function loadout(app: App): HTMLElement {
   }); paint();
   return page(app, `World ${full(w)}`, [
     h('div.versus', null, h('div.side', null, box, h('b', null, skin.name), btn(app, 'Change skin', () => { void import('./shop.ts').then((m) => app.open(m.shop)); }, { size: 'small' })), h('i.vs', null, 'vs'),
-      h('div.side.them', null, h('div.stage', null, art('bg', biomeArt(b.id)), art('boss', bossArt(boss.id))), h('b', null, boss.name), h('small', null, `Size ${shortNumber(bossSize(w))}`))),
+      h('div.side.them', null, h('div.stage', null, app.previews.still('boss-' + boss.id, 190, 'head')), h('b', null, boss.name), h('small', null, `Size ${shortNumber(bossSize(w))}`))),
     h('p.note', null, icon('star', 20), h('span', null, h('b', null, b.name + '. '), b.feature + '.')), mod !== 'none' ? h('p.note', null, icon('flame', 20), h('span', null, h('b', null, app.modName(mod) + ' boss. '), app.modLine(mod) + '.')) : null,
-    h('h2', null, 'Boosters', left), h('div.boosters', null, slots), p.boosters === 0 ? btn(app, 'Get boosters', () => { void import('./boosters.ts').then((m) => app.open(m.boosters)); }, { icon: 'booster', size: 'small' }) : null,
+    h('h2', null, 'Boosters', p.boosters === 0 ? btn(app, 'Get boosters', () => { void import('./boosters.ts').then((m) => app.open(m.boosters)); }, { icon: 'booster', size: 'small' }) : left), h('div.boosters', null, slots),
   ], { foot: [go], purse: ['boosters'], cls: 'loadout' });
 }

@@ -54,6 +54,8 @@ export const CONTACT = {
   severedFood: 0.35,
   knockSpeed: 13,
   spawnProtect: 3,
+  /** safe seconds at the start of a round, counted from "go" */
+  startProtect: 4,
 } as const;
 
 export const COIL = {
@@ -114,18 +116,22 @@ export const BOT = {
   /** share of each brain: grazer, hunter, coward, crown chaser; the rest are coilers */
   mix: [0.38, 0.14, 0.2, 0.14],
   /** respawn size grows with time: startSize x (respawnBase + minutes x respawnGrow x random) */
+  /** nobody starts closer to the player than this; bigger snakes start out of sight */
+  startGap: 19, startGapBig: 34,
   respawnBase: 0.6,
   respawnGrow: 1,
 } as const;
 
 export const BOSS = {
   biteShare: 0.1,
+  /** how far from the player the boss breaks through the ground */
+  entranceGap: 21,
   hitShare: 0.08,
   loseShare: 0.2,
   enrageAt: 0.4,
   hitProtect: 1.25,
   weakPoints: 3,
-  recoverSeconds: 4.2,
+  recoverSeconds: 5.2,
   warnSeconds: 1.05,
   enragedWarnSeconds: 0.9,
   roamSeconds: 0.6,

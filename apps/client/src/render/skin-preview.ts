@@ -68,7 +68,7 @@ class Studio {
     const wake = trail && dt > 0 ? (face.wake ??= makeWake()) : null;
     if (wake && trail) { s.at(s.length, this.tail); const t = this.tail, x = t.x, z = t.y; s.at(s.length - 0.6, this.tail); wake.trails.emit(trail, x, z, Math.atan2(t.y - z, t.x - x), s.radius, true, false, dt, face.trail); wake.fx.update(time); this.scene.add(wake.fx.mesh); }
     const aspect = w / h, cam = this.camera; cam.aspect = aspect;
-    if (o.framing === 'head') { const x = this.snakes.headX[0]!, z = this.snakes.headZ[0]!; cam.position.set(x, 13.5, z + 9); cam.lookAt(x, 0.9, z - 0.1); }
+    if (o.framing === 'head') { const x = this.snakes.headX[0]!, z = this.snakes.headZ[0]!; const k = def.silhouette >= 100 ? 1.5 : 1; cam.position.set(x, 13.5 * k, z + 9 * k); cam.lookAt(x, 0.9, z - 0.1); }
     else { const d = Math.max(1, 1.02 / aspect) * (dt > 0 ? 1.1 : 1), y = 21.8 * d, z = 14.9 * d; cam.position.set(0, y, z); cam.lookAt(0, 0.4, -0.2); }
     cam.updateProjectionMatrix(); this.renderer.render(this.scene, cam); if (wake) this.scene.remove(wake.fx.mesh);
     return true;

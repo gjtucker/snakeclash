@@ -18,7 +18,7 @@ function headline(r: RoundResult, people: Person[]): [string, string] {
   const left = Math.round((o.bossLeft / o.bossStart) * 100);
   return [o.reason === 'timeout' ? 'Out of time' : `${boss.name} wins this one`, left <= 100 ? `${left}% of the boss was left.${o.bites > 0 ? '' : ' Bite the glowing spots when they open.'}` : 'Bite the glowing spots when they open.'];
 }
-export const medalCards = (ids: readonly string[]): HTMLElement[] => ids.map((id) => ACHIEVEMENTS.find((a) => a.id === id)!).map((a) => h('div.reward.medal', null, icon('medal', 34), h('span', null, h('b', null, a.name), h('small', null, a.line))));
+export const medalCards = (ids: readonly string[]): HTMLElement[] => [...ids.slice(0, ids.length > 3 ? 2 : 3).map((id) => ACHIEVEMENTS.find((a) => a.id === id)!).map((a) => h('div.reward.medal', null, icon('medal', 34), h('span', null, h('b', null, a.name), h('small', null, a.line)))), ...(ids.length > 3 ? [h('div.reward.medal', null, icon('medal', 34), h('span', null, h('b', null, `+${ids.length - 2} more`), h('small', null, 'See your profile')))] : [])];
 export function results(app: App, i: ResultsInput): HTMLElement {
   const r = i.result, o = r.outcome, p = app.p, c = r.coins, calm = app.save.settings.reducedMotion, [head, sub] = headline(r, i.people); const skip: (() => void)[] = []; const timers: number[] = [];
   const later = (ms: number, f: () => void): void => { if (calm || i.settled) f(); else timers.push(window.setTimeout(f, ms)); };
