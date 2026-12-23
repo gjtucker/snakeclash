@@ -83,7 +83,7 @@ describe('coil', () => {
   };
   it('a small snake drains a much bigger one after one second, 10% a second', () => {
     const r = lab(), p = r.snakes[0]!, q = r.snakes[1]!; loop(r, 150, 900); expect(p.coilTarget).toBe(1);
-    run(r, 0.95); expect(q.size).toBe(900); run(r, 2.05); expect(q.size / 900).toBeGreaterThan(0.79); expect(q.size / 900).toBeLessThan(0.83); expect(p.size).toBeGreaterThan(300);
+    run(r, 0.95); expect(q.size).toBeGreaterThanOrEqual(900); expect(q.size).toBeLessThan(903); run(r, 2.05); expect(q.size / 900).toBeGreaterThan(0.79); expect(q.size / 900).toBeLessThan(0.83); expect(p.size).toBeGreaterThan(300);
   });
   it('dashing at the thin point breaks out at once, elsewhere it takes longer', () => {
     const r = lab(), p = r.snakes[0]!, q = r.snakes[1]!; loop(r, 150, 900); q.heading = q.desired = p.coilThin; q.wantDash = true; r.step([]); expect(p.coilTarget).toBe(-1); expect(q.coiledBy).toBe(-1);

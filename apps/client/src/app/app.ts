@@ -136,7 +136,7 @@ export class App {
     const cfg: RoundConfig = { seed, world, mode: 'solo', players: [{ name: this.name, skin: p.skin, mods, headStart: has('head'), frenzy: has('frenzy'), lure: has('lure'), pilot: o.pilot }], botNames: BOT_NAMES, botSkins: App.BOT_SKINS, relaxed: this.save.settings.relaxed, intro: !p.introDone, bossAt: o.rematchAt ?? (o.rel === undefined ? undefined : o.rel * bossRelative(world)), biome: o.biome, arenaSeconds: o.arenaSeconds, boss: o.boss, modifier: o.modifier };
     if (has('shield')) mods.shield = 1;
     const s = new Session({ view: this.view, hud: this.hud, audio: this.audio, input: this.input, buzz: this.buzz }, cfg, riddle, (out, r) => this.finish(out, r, s, o, seed));
-    this.session = s; s.teach = this.p.stats.rounds < 3; this.resize(); this.dressPlayers(); this.view.perform('enter', 0);
+    this.session = s; s.teach = this.p.stats.rounds < 3; s.first = this.p.stats.rounds === 0; this.resize(); this.dressPlayers(); this.view.perform('enter', 0);
   }
   private finish(out: Outcome, r: Round, s: Session, o: StartOptions, seed: number): void {
     const rematch = o.rematchAt !== undefined;

@@ -44,7 +44,7 @@ h1, h2 { font-family: var(--display); font-weight: 400; margin: 0; line-height: 
   .home .top { grid-template-columns: 1fr auto; } .purses { grid-column: 1 / -1; grid-row: 2; justify-self: start; }
   .tiles { gap: 8px; width: 100%; justify-content: space-between; } .btn.tile { flex: 1; width: auto; } .launch { grid-template-columns: 1fr 1fr; } .launch .world { grid-column: 1 / -1; } .launch .btn.gold { font-size: calc(17px * var(--fs)); padding: 6px 8px; } .launch .btn.gold .ico { width: 28px; height: 28px; } .launch .btn.gold small { font-size: calc(13px * var(--fs)); }
 }
-@media (max-height: 460px) { .btn.tile { min-height: 52px; flex-direction: row; width: auto; padding: 4px 10px; } .btn.tile .ico { width: 24px; height: 24px; } .home .bottom { gap: 6px; } .logo { font-size: 56px; } .title .btn.big { min-height: 64px; font-size: 30px; } .grit { position: absolute; bottom: 140px; } }
+@media (max-height: 460px) { .btn.tile { min-height: 52px; flex-direction: row; width: auto; padding: 4px 10px; } .btn.tile .ico { width: 24px; height: 24px; } .home .bottom { gap: 6px; } .logo { font-size: 56px; } .title .btn.big { min-height: 64px; font-size: 30px; } .home .grit { position: absolute; bottom: 140px; } }
 
 /* ---------- pages ---------- */
 .page { position: absolute; inset: 0; background: rgba(43, 29, 20, .45); display: flex; justify-content: center; animation: fade .16s; } .page.still, .page.still .sheet, .results.still .paper { animation: none; }
@@ -144,3 +144,11 @@ h1, h2 { font-family: var(--display); font-weight: 400; margin: 0; line-height: 
 .sheet > header h1 { overflow-wrap: break-word; hyphens: manual; }
 .pile { overflow: hidden; width: 100%; } .pile .ico { flex: 0 1 46px; min-width: 0; margin: 0 -9px; }
 @media (min-width: 761px) and (max-width: 999px) { .launch { grid-template-columns: 1.3fr 1fr 1fr; } }
+/* Results hold at every text size and on a phone held sideways. */
+.results footer { grid-template-columns: minmax(0, 1fr); } .results footer .row { flex-wrap: wrap; } .results footer .row .btn { flex: 1 1 auto; min-width: max-content; padding: 6px 7px; }
+.ticket { grid-template-columns: minmax(0, 1fr) auto; } .total { font-size: min(calc(44px * var(--fs)), 12vw); min-width: 0; } @media (max-width: 420px) { .eq { padding-left: 10px; } .ticket { padding: 9px 11px; gap: 4px 10px; } }
+@media (max-height: 460px) {
+  .results footer { grid-template-columns: minmax(0, 1.75fr) minmax(0, 1fr); } .results footer .row { flex-wrap: nowrap; } .headrow { padding: 8px 16px; } .results .purse { flex-direction: row; }
+  .loadout .scroll, .worlds .scroll { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr); gap: 8px 16px; align-content: start; } .loadout .scroll > *, .worlds .scroll > * { grid-column: 2; margin: 0; } .loadout .versus, .worlds .worldcard { grid-column: 1; grid-row: 1 / span 6; align-self: start; }
+  .loadout .booster { min-height: 48px; padding: 4px 8px; } .loadout .booster small { display: none; } .worlds .worldcard { grid-template-columns: 72px 1fr; } .worlds .worldcard .biome { width: 72px; height: 72px; } .worlds .worldcard { padding: 8px; gap: 6px 12px; } .worlds .foe { grid-column: 1 / -1; max-width: none; display: grid; grid-template-columns: 48px auto 1fr; align-items: center; gap: 4px 10px; text-align: left; } .worlds .foe .boss { width: 48px; height: 48px; }
+}

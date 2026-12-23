@@ -1,5 +1,5 @@
 import { BIOMES } from '@snake/content';
-import { FoodKind, type Round, type SimEvent } from '@snake/sim';
+import { FoodKind, shortNumber, type Round, type SimEvent } from '@snake/sim';
 import type { GameAudio, SfxOptions } from '../audio/index.ts';
 import type { GameView, Viewable } from '../render/view.ts';
 import { Shape } from '../render/fx.ts';
@@ -35,7 +35,7 @@ export function playEvent(e: SimEvent, r: Viewable & Pick<Round, 'scale' | 'boss
       fx.burst({ x: e.x, y: 1.2, z: e.y, n: 34, color: 0xffd45c, color2: 0xfff3c4, speed: 9, up: 7, size: 0.32, life: 0.9, shape: Shape.star, gravity: 14 }); fx.ring(e.x, e.y, 6, 0xffc12e, 0.6);
       face?.swallow(0.55); if (mine) { say('golden'); hud.say('Golden fruit!', 'gold', 1.4); view.punch = 0.5; c.buzz(30); } else if (far < 40) say('golden', { volume: vol * 0.6 });
       break;
-    case 'goldenSpawn': audio.play('goldenSpawn'); hud.say('Golden fruit!', 'gold', 1.6, 'Look for it on the map'); break;
+    case 'goldenSpawn': audio.play('goldenSpawn'); if (!hud.riddling) hud.say('Golden fruit!', 'gold', 1.6, 'Look for it on the map'); break;
     case 'devour': {
       const col = skinById(r.snakes[e.b]!.skin).palette, R = Math.min(2.4, 0.6 + r.snakes[e.b]!.radius);
       if (far < 40) {
@@ -45,7 +45,7 @@ export function playEvent(e: SimEvent, r: Viewable & Pick<Round, 'scale' | 'boss
       if (far < 40) { const eater = skinById(r.snakes[e.a]!.skin); if (eater.devour) devourFx(fx, eater.devour, e.x, e.y, R, [eater.palette.a, eater.palette.b, eater.palette.c]); }
       if (face) { face.swallow(0.55 + 0.2 * R); face.jaw = 1; face.pulse = 0.5; face.smile = 1; }
       if (mine) { tempo.hold(0.075); view.punch = 1; view.addShake(0.35 + 0.15 * R); say('devour', { size: big }); c.buzz(45); }
-      else if (onMe) { say('devoured'); tempo.hold(0.09); tempo.slowTo(0.35, 0.9); view.addShake(0.9); hud.flashVignette(1); c.buzz([60, 40, 90]); } else say('devour', { size: 0.4 });
+      else if (onMe) { const by = r.snakes[e.a]!; hud.say(by.kind === 'wave' ? 'Wrong answer bites back' : `${by.name} ate you`, 'bad', 2.4, `Size ${shortNumber(by.size * r.scale)}, you were ${shortNumber(e.v * r.scale)}`); say('devoured'); tempo.hold(0.09); tempo.slowTo(0.35, 0.9); view.addShake(0.9); hud.flashVignette(1); c.buzz([60, 40, 90]); } else say('devour', { size: 0.4 });
       break;
     }
     case 'bite':
@@ -59,7 +59,9 @@ export function playEvent(e: SimEvent, r: Viewable & Pick<Round, 'scale' | 'boss
     case 'near': if (mine) { say('near'); hud.flashVignette(0.45); } break;
     case 'dash': if (mine) say('dashStart', { size: big }); if (far < 24) fx.burst({ x: e.x, y: 0.5, z: e.y, n: 7, color: 0xfff1d6, speed: 4, up: 1.5, size: 0.7, life: 0.45, shape: Shape.puff, grow: 1 }); break;
     case 'crown':
-      if (mine) { say('crown', { volume: 1, pan: 0 }); hud.say('You are King!', 'gold', 1.7); fx.burst({ x: e.x, y: 2, z: e.y, n: 24, color: 0xffd45c, color2: 0xfff1d6, speed: 7, up: 7, size: 0.26, life: 0.9, shape: Shape.star, gravity: 12 }); fx.ring(e.x, e.y, 9, 0xffd45c, 0.8); if (face) { face.pulse = 1; face.smile = 1; } c.buzz([20, 30, 40]); }
+      // When the ring closes the others leave, and the crown falls to whoever is left. That is no achievement.
+      if (r.phase !== 'arena' && r.phase !== 'countdown') break;
+      if (mine) { say('crown', { volume: 1, pan: 0 }); hud.say('You are King!', 'gold', 1.7, r.cfg?.mode === 'solo' ? 'Food comes to the King from further away' : ''); fx.burst({ x: e.x, y: 2, z: e.y, n: 24, color: 0xffd45c, color2: 0xfff1d6, speed: 7, up: 7, size: 0.26, life: 0.9, shape: Shape.star, gravity: 12 }); fx.ring(e.x, e.y, 9, 0xffd45c, 0.8); if (face) { face.pulse = 1; face.smile = 1; } c.buzz([20, 30, 40]); }
       else if (onMe && me.alive) { say('crownLost', { volume: 1 }); hud.say('Crown lost', 'bad', 1.2, `${r.snakes[e.a]!.name} took it`); } else if (r.phase === 'arena' && e.b >= 0) hud.say(`${r.snakes[e.a]!.name} is King`, 'plain', 1.1);
       break;
     case 'spawn': if (far < 30) fx.burst({ x: e.x, y: 0.4, z: e.y, n: 7, color: 0xe7cfa0, speed: 3, up: 2, size: 0.9, life: 0.7, shape: Shape.puff, grow: 1 }); break;
@@ -83,12 +85,12 @@ export function playEvent(e: SimEvent, r: Viewable & Pick<Round, 'scale' | 'boss
     case 'bossBite': say('bossBite', { voice }); view.punch = 1; tempo.hold(0.07); view.addShake(0.45); if (r.boss && r.boss.clean >= 3 && !r.boss.ready) hud.say(CLEAN[Math.min(r.boss.clean, 6)]!, 'plain', 0.8); c.buzz(45); fx.burst({ x: e.x, y: 2.4, z: e.y, n: 26, color: 0xffc12e, color2: 0xfff1d6, speed: 12, up: 8, size: 0.34, life: 0.7, shape: Shape.star, gravity: 16 }); fx.ring(e.x, e.y, 7, 0xffd45c, 0.5); if (e.b >= 0) view.snakes.faces[e.b]!.flash = 1; if (face) { face.jaw = 1; face.swallow(0.5); } break;
     case 'bossCrack': say('bossCrack', { voice }); hud.say('Armor cracked!', 'plain', 0.8, 'Bite the next one'); view.addShake(0.4); fx.burst({ x: e.x, y: 2.2, z: e.y, n: 20, color: 0xb9c2c8, color2: 0x7e8a92, speed: 9, up: 6, size: 0.4, life: 0.7, shape: Shape.shard, gravity: 18 }); break;
     case 'bossHit': if (onMe) { say(e.k === 9 ? 'bitten' : 'bossHit', { voice }); view.addShake(0.8); hud.flashVignette(1); c.buzz(80); fx.burst({ x: e.x, y: 1, z: e.y, n: 16, color: 0xff8d78, color2: 0xfff1d6, speed: 9, up: 5, size: 0.3, life: 0.5, shape: Shape.star, gravity: 14 }); } break;
-    case 'bossRage': audio.play('bossRage', { voice }); hud.say(`${r.bossDef.name} is furious!`, 'bad', 1.6); view.addShake(0.8); view.snakes.faces[e.a]!.pulse = 1; break;
+    case 'bossRage': audio.play('bossRage', { voice }); hud.say(`${r.bossDef.name} ${r.bossDef.id === 'briar' ? 'are' : 'is'} furious!`, 'bad', 1.6); view.addShake(0.8); view.snakes.faces[e.a]!.pulse = 1; break;
     case 'bossStun': say('bossStun', { voice }); hud.say('Boss stunned!', 'gold', 1.5, 'Every weak point is open'); view.addShake(0.7); tempo.hold(0.09); break;
     case 'bossReady': audio.play('bossReady', { voice }); hud.say('Now eat it!', 'gold', 2, 'You are bigger than the boss'); view.punch = 0.6; break;
     case 'bossSplit': hud.say('It called for help!', 'plain', 1.2); say('bossCrack', { voice }); break;
     case 'bossDevour': {
-      hud.say('Gulp!', 'gold', 2.2, `${r.bossDef.name} is no more`); audio.play('bossDevour', { voice }); tempo.hold(0.12); tempo.slowTo(0.22, 1.6); view.addShake(1); view.punch = 2.2; c.buzz([100, 60, 160]);
+      hud.say('Gulp!', 'gold', 2.2, `${r.bossDef.name} ${r.bossDef.id === 'briar' ? 'are' : 'is'} no more`); audio.play('bossDevour', { voice }); tempo.hold(0.12); tempo.slowTo(0.22, 1.6); view.addShake(1); view.punch = 2.2; c.buzz([100, 60, 160]);
       const b = r.snakes[e.b]!, col = skinById(b.skin).palette, p = { x: 0, y: 0 };
       for (let i = 0; i < 9; i++) { b.at((b.length * i) / 9, p); fx.burst({ x: p.x, y: 1.5, z: p.y, n: 26, color: i % 2 ? col.a : col.b, color2: 0xffd45c, speed: 13, up: 12, size: 0.42, life: 1.5, shape: i % 3 ? Shape.dot : Shape.star, gravity: 15, spread: 1.5 }); fx.burst({ x: p.x, y: 1, z: p.y, n: 4, color: 0xfff1d6, speed: 5, up: 3, size: 2, life: 0.8, shape: Shape.puff, grow: 1 }); }
       fx.burst({ x: e.x, y: 2, z: e.y, n: 14, color: 0x1fa7a0, color2: 0xa8f2e6, speed: 7, up: 15, size: 0.6, life: 1.6, shape: Shape.shard, gravity: 14 }); hud.gem(); view.perform('pose', meId); fx.ring(e.x, e.y, 22, 0xffd45c, 1); if (face) { face.swallow(1); face.jaw = 1; face.pulse = 1; } break;

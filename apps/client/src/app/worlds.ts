@@ -20,5 +20,5 @@ export function worlds(app: App): HTMLElement {
   paint();
   return page(app, 'Choose a world', [card, h('div.pick', null, btn(app, '-10', () => jump(at - 10)), btn(app, '-1', () => jump(at - 1)), field, btn(app, '+1', () => jump(at + 1)), btn(app, '+10', () => jump(at + 10))), top > 2 ? slide : null,
     h('div.row', null, btn(app, 'First', () => jump(1), { size: 'small' }), btn(app, `Highest: ${shortNumber(top)}`, () => jump(top), { size: 'small' })),
-    h('p.fine', null, top >= WORLD.cap ? 'You reached the last world.' : 'Beat a boss to open the next world. Arrive bigger than the boss and you warp ahead.')], { foot: [btn(app, 'Play here', () => { p.picked = at; app.changed(); app.syncMap(); app.back(); void import('./loadout.ts').then((m) => app.open(m.loadout)); }, { tone: 'go', size: 'big' })], purse: [] });
+    h('p.fine', null, top >= WORLD.cap ? 'You reached the last world.' : 'Beat a boss to open the next world. Arrive bigger than the boss and you warp ahead.')], { foot: [btn(app, 'Play here', () => { p.picked = at; app.changed(); app.syncMap(); app.back(); void import('./loadout.ts').then((m) => app.open(m.loadout)); }, { tone: 'go', size: 'big' })], purse: [], cls: 'worlds' });
 }

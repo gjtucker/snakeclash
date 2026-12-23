@@ -93,3 +93,6 @@ button { font: inherit; color: inherit; border: 0; background: none; padding: 0;
 .hud-gem { top: calc(max(12px, env(safe-area-inset-top)) + 100px); }
 /* While a riddle is up it owns the top of the picture: the ranking steps aside and banners move below it. */
 .riddling .hud-list { visibility: hidden; } .riddling .hud-banner { top: 40%; } .riddling .hud-hint { visibility: hidden; }
+
+/* While the answers swim, the riddle shrinks into the corner the ranking left free. */
+.hud-riddle.pick { left: calc(12px + var(--sal)); transform: none; animation: none; width: auto; max-width: min(calc(100vw - 142px), 380px); text-align: left; padding: 7px 11px; } .hud-riddle.pick p { font-size: calc(14px * var(--fs)); line-height: 1.2; }

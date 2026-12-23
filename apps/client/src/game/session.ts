@@ -53,20 +53,20 @@ export class Session {
       if (r.phase === 'over' && r.cfg.mode === 'crown') { let best = r.snakes[0]!; for (const x of r.snakes) if (x.crownTime > best.crownTime) best = x; hud.say(best.id === 0 ? 'You win!' : `${best.name} wins!`, 'gold', 2, 'Longest with the crown'); }
       if (r.phase === 'gate') { hud.say('Something is coming...', 'bad', 3, `World ${r.world.toLocaleString('en-US')}`); this.d.view.addShake(0.6); }
     }
-    if (t === 'bossEnter') hud.say(r.bossDef.name, 'bad', 2.6, r.bossDef.title);
+    if (t === 'bossEnter') hud.say(r.bossDef.name, 'bad', 1.5, r.bossDef.title);
   }
   /** Set for a player's first rounds: short tips at the moment they help. */
-  teach = false; private dashed = false;
+  teach = false; /** the very first round also explains steering */ first = false; private dashed = false;
   private tips(): void {
     const r = this.round, me = r.snakes[0]!; if (!this.teach || !me.alive || me.brain === 'pilot') return; if (me.dashing) this.dashed = true;
     const touch = matchMedia('(any-pointer: coarse)').matches;
-    if (r.phase === 'countdown') this.hint('steer', touch ? 'Slide your thumb to steer' : 'Move the mouse to steer');
+    if (r.phase === 'countdown') { if (this.first) this.hint('steer', touch ? 'Slide your thumb to steer' : 'Move the mouse to steer', 2.6); }
     else if (r.phase === 'arena') {
       const t = r.tick * DT; if (t > 9) this.hint('eat', 'Eat snakes smaller than you. Run from bigger ones'); if (t > 20 && !this.dashed) this.hint('dash', touch ? 'Hold the bolt to dash' : 'Hold Space or the mouse button to dash'); if (t > 38 && me.length > COIL.minLength) this.hint('coil', 'Circle around a snake to trap it');
     } else if (r.phase === 'boss' && r.boss) { if (r.boss.state === 'warn') this.hint('warn', 'Leave the marked ground'); if (r.boss.exposed) this.hint('weak', 'Bite the glowing spots'); }
   }
   /** One short line, once, and only if the player has not done it yet. */
-  hint(id: string, text: string): void { if (!this.hinted.has(id)) { this.hinted.add(id); this.d.hud.tip(text); } }
+  hint(id: string, text: string, seconds?: number): void { if (!this.hinted.has(id)) { this.hinted.add(id); this.d.hud.tip(text, seconds); } }
 
   frame(dt: number): void {
     const { view, hud, input, audio } = this.d, r = this.round, t = this.tempo;

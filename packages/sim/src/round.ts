@@ -173,7 +173,7 @@ export class Round {
     if (p.frenzy) s.mods.frenzyUntil = BOOSTER.frenzySeconds;
     if (p.lure) s.mods.lureUntil = BOOSTER.lureSeconds;
     if (p.pilot !== undefined) { s.brain = 'pilot'; s.skill = p.pilot; }
-    const size = SNAKE.startSize * (p.headStart ? BOOSTER.headStart : 1);
+    const size = this.cfg.mode === 'crown' ? this.comeback() : SNAKE.startSize * (p.headStart ? BOOSTER.headStart : 1);
     s.setSize(size, true); s.startSize = size; s.peak = size;
     s.place(dcos(angle) * r, dsin(angle) * r, wrap(angle + PI));
     s.spawnProtect = CONTACT.startProtect; s.combo = 0; s.coilTarget = s.coiledBy = -1; s.dashLatch = false;
@@ -192,7 +192,7 @@ export class Round {
     s.brain = c.intro ? 'grazer' : this.pickBrain(roll);
     s.skill = c.relaxed || c.intro ? RELAXED.botSkill * rng.range(0.5, 1.2) : clamp(rng.range(0.25, 0.8) + Math.min(0.15, this.world * 0.004), 0, 0.95);
     let size: number;
-    if (c.mode === 'crown') size = SNAKE.startSize;
+    if (c.mode === 'crown') size = this.comeback();
     else if (first) size = SNAKE.startSize * (c.intro ? rng.range(0.55, 1.45) : 0.55 + 1.7 * rng.next() * rng.next() + rng.range(0, 0.3));
     else size = SNAKE.startSize * (BOT.respawnBase + (this.played / 60) * BOT.respawnGrow * rng.range(0.2, 1.6) * (c.intro ? 0.35 : 1));
     const rival = s.id - c.players.length < BOT.rivals;
@@ -633,6 +633,7 @@ export class Round {
     const m = s.mods;
     let g = amount * m.all * (food ? m.food : 1);
     if (this.played < m.frenzyUntil) g *= BOOSTER.frenzyFactor;
+    if (this.cfg.mode === 'crown') g *= clamp((CROWN.par * this.middle) / s.size, CROWN.slowest, CROWN.fastest);
     s.setSize(s.size + g); s.eaten += g;
     return g;
   }
@@ -800,7 +801,7 @@ export class Round {
 
   private reachFood(s: Snake): void {
     const f = this.food, g = f.grid, lure = this.played < s.mods.lureUntil;
-    const take = s.radius + SNAKE.pickup + s.mods.magnet * SNAKE.magnetPerLevel;
+    const take = s.radius + SNAKE.pickup + s.mods.magnet * SNAKE.magnetPerLevel + (s.id === this.kingId && this.cfg.mode === 'solo' ? CROWN.pull : 0);
     const reach = lure ? Math.max(take, BOOSTER.lureRange) : take;
     const c0 = g.col(s.x - reach), c1 = g.col(s.x + reach), r0 = g.col(s.y - reach), r1 = g.col(s.y + reach);
     for (let r = r0; r <= r1; r++) for (let c = c0; c <= c1; c++) {
@@ -871,7 +872,30 @@ export class Round {
 
   // ---------------------------------------------------------------- crown
 
+  /** Size of the snake in the middle of the ranking: the yardstick that keeps a Crown Arena close. */
+  private middle: number = SNAKE.startSize;
+  private readonly sizes: number[] = [];
+  private comeback(): number { return Math.max(SNAKE.startSize, this.middle * CROWN.comeback); }
+  private balanceArena(): void {
+    if (this.tick % 15 !== 0) return;
+    let n = 0;
+    for (let i = 0; i < this.waveBase; i++) {
+      const s = this.snakes[i]!; if (!s.alive || s.leaving) continue;
+      let j = n++; while (j > 0 && this.sizes[j - 1]! > s.size) { this.sizes[j] = this.sizes[j - 1]!; j--; }
+      this.sizes[j] = s.size;
+    }
+    if (n) this.middle = this.sizes[n >> 1]!;
+    const k = this.kingId >= 0 ? this.snakes[this.kingId]! : null;
+    if (!k || !k.alive || k.size < this.middle * CROWN.heavyFrom) return;
+    const lost = k.size * CROWN.leak * 15 * DT;
+    k.setSize(k.size - lost); k.at(k.length, tmp);
+    // Crumbs fly well clear of the tail: food for the hunters, not a second helping for the King.
+    const a = this.rng.range(0, TAU), q = this.rng.range(7, 16), x = tmp.x + dcos(a) * q, y = tmp.y + dsin(a) * q;
+    if (x * x + y * y < (this.edge - 2) ** 2) this.food.add(x, y, lost * 0.8, FoodKind.remains, 45);
+  }
+
   private updateCrown(): void {
+    if (this.cfg.mode === 'crown' && this.phase === 'arena') this.balanceArena();
     let king = this.kingId >= 0 ? this.snakes[this.kingId]! : null;
     if (king && (!king.alive || king.leaving)) { king = null; this.kingId = -1; }
     let top: Snake | null = null;
@@ -939,7 +963,7 @@ export class Round {
       w.alive = false; w.respawn = -1;
       for (let i = 0; i < WAVE_SLOTS; i++) {
         const s = this.snakes[this.waveBase + i]!; if (!s.alive) continue;
-        s.hostile = true; s.speedMul = 0.86; s.setSize(h.size * 1.15); s.spawnProtect = 0.8;
+        s.hostile = true; s.skin = 'wave-angry'; s.speedMul = 0.86; s.setSize(h.size * 1.15); s.spawnProtect = 0.8;
       }
       this.riddleState = 'hostile'; this.riddleClock = 0;
       this.events.add('riddleWrong', h.id, w.id, w.x, w.y);

@@ -102,6 +102,9 @@ export class BossBrain {
   }
   get exposed(): boolean { return this.state === 'recover' || this.state === 'stun' || this.state === 'dazed'; }
 
+  private hitsBefore = 0;
+  /** the last attack did not touch the player */
+  dodged = false;
   private go(s: BossState): void { this.state = s; this.clock = 0; }
 
   step(r: Round): void {
@@ -130,7 +133,7 @@ export class BossBrain {
       case 'warn': case 'attack': this.runAttack(r, p); break;
       case 'recover':
         this.speed = r.bossDef.speed * 0.62;
-        if (this.clock > BOSS.recoverSeconds * (this.raging ? 0.86 : 1)) { this.close(); this.go('roam'); }
+        if (this.clock > (BOSS.recoverSeconds + (this.dodged ? BOSS.cleanSeconds : 0)) * (this.raging ? 0.86 : 1)) { this.close(); this.go('roam'); }
         break;
       case 'stun': this.speed = 0; if (this.clock > BOSS.stunSeconds) { this.close(); this.go('roam'); } break;
       case 'dazed': this.speed = r.bossDef.speed * 0.45; break;
@@ -168,11 +171,12 @@ export class BossBrain {
     this.attack = r.bossDef.attacks[this.attacksDone % 2]!;
     this.rep = 0; this.nextAt = 0;
     this.warnT = (this.raging ? BOSS.enragedWarnSeconds : BOSS.warnSeconds) * this.warnBase * (r.modifier === 'swift' ? 0.88 : 1);
+    this.hitsBefore = r.hits;
     this.go('warn');
     r.events.add('bossWarn', this.snake.id, -1, this.snake.x, this.snake.y, this.warnT, this.attacksDone % 2);
   }
   private finishAttack(r: Round): void {
-    this.attacksDone++; this.snake.hidden = false;
+    this.attacksDone++; this.snake.hidden = false; this.dodged = r.hits === this.hitsBefore;
     this.go('recover'); this.open();
     r.events.add('bossOpen', this.snake.id, -1, this.snake.x, this.snake.y);
   }

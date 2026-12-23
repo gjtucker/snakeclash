@@ -44,6 +44,10 @@ export class Hud {
     this.root.querySelectorAll('.hud-gem, .hud-gemfly').forEach((e) => e.remove()); this.root.classList.remove('riddling'); this.shownSize = 0; this.banner.className = 'hud-banner'; this.hint.className = 'hud-hint'; this.riddle.style.display = 'none'; this.vig = 0; this.dark.style.opacity = '0'; this.bannerTimer = this.hintTimer = 0; this.combo.textContent = '';
     for (const l of this.labels) { l.id = -1; l.el.style.display = 'none'; }
   }
+  private readonly cardX = [0, 0, 0, 0]; private readonly cardY = [0, 0, 0, 0];
+  get riddling(): boolean { return this.root.classList.contains('riddling'); }
+  /** where the riddle panel ends, measured once when it changes */
+  private riddleFoot = 0;
   say(text: string, tone: 'gold' | 'bad' | 'good' | 'plain' = 'plain', seconds = 1.8, small = ''): void {
     this.banner.replaceChildren(h('b', null, text), small ? h('span', null, small) : '');
     this.banner.className = 'hud-banner'; void this.banner.offsetWidth; this.banner.className = `hud-banner on ${tone}`; this.bannerTimer = seconds;
@@ -57,8 +61,10 @@ export class Hud {
   flashVignette(k: number): void { this.vig = Math.max(this.vig, k); }
   showRiddle(r: RiddleDef, order: number[], stage: 'read' | 'pick' | 'off'): void {
     if (stage === 'off') { this.riddle.style.display = 'none'; this.root.classList.remove('riddling'); return; }
+    if (stage === 'read') this.banner.className = 'hud-banner';
     this.root.classList.add('riddling'); this.riddle.style.display = ''; this.riddle.className = `hud-riddle ${stage}`;
     this.riddle.replaceChildren(h('p', null, r.text), h('div', null, order.map((i) => { const a = ANSWER_ICONS.find((x) => x.id === r.answers[i])!; return h('span', null, h('i', { html: `<svg viewBox="0 0 48 48">${a.svg}</svg>` }), a.word); })));
+    this.riddleFoot = Math.max(this.riddle.offsetTop + this.riddle.offsetHeight, innerWidth < 600 ? 190 : 0);
   }
   /** answer icons above wave snakes */
   answers: { svg: string; word: string }[] = [];
@@ -68,13 +74,20 @@ export class Hud {
     if ((this.bannerTimer -= dt) < 0 && this.bannerTimer > -1) { this.banner.classList.remove('on'); this.bannerTimer = -2; }
     if ((this.hintTimer -= dt) < 0 && this.hintTimer > -1) { this.hint.classList.remove('on'); this.hintTimer = -2; }
     this.shownSize += (me.size - this.shownSize) * Math.min(1, dt * 14);
-    const now = view.time; let used = 0;
+    const now = view.time; let used = 0, cards = 0, tries = 0;
     for (let i = 0; i < r.snakes.length && used < LABELS; i++) {
       if (!view.snakes.shown[i]) continue;
       const s = r.snakes[i]!; if (s.kind === 'boss' || s.kind === 'minion') continue;
       const l = this.labels[used]!;
       view.project(view.snakes.headX[i]!, view.snakes.headY[i]! + s.radius * (r.kingId === i ? 2.5 : 1.7), view.snakes.headZ[i]!, p);
       if (!p.ok || p.x < -80 || p.y < -60 || p.x > innerWidth + 80 || p.y > innerHeight + 60) continue;
+      if (s.kind === 'wave') { // answers stay readable: never under the riddle, the map or the edge
+        const right = innerWidth - (p.y < this.riddleFoot + 90 && innerWidth < 600 ? 60 : 50); p.x = Math.max(50, Math.min(right, p.x)); p.y = Math.max(this.riddleFoot + 92, Math.min(innerHeight - 12, p.y));
+        if (p.y > innerHeight - 130) p.x = Math.min(p.x, innerWidth - 160);
+        // Two answers in the same place: the later one steps aside, away from the nearer edge.
+        for (let k = 0; k < cards; k++) if (Math.abs(this.cardX[k]! - p.x) < 98 && Math.abs(this.cardY[k]! - p.y) < 80) { p.x = this.cardX[k]! + (this.cardX[k]! > innerWidth / 2 ? -104 : 104); if (p.x < 50 || p.x > right) { p.x = this.cardX[k]!; p.y = this.cardY[k]! + 84; } k = -1; if (++tries > 6) break; }
+        this.cardX[cards] = p.x; this.cardY[cards] = p.y; cards++;
+      }
       used++;
       l.el.style.transform = `translate(${p.x.toFixed(1)}px,${p.y.toFixed(1)}px) translate(-50%,-100%)`;
       const fresh = l.id !== i; if (fresh) { l.id = i; l.el.style.display = ''; l.next = 0; }

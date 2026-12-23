@@ -73,7 +73,17 @@ export const COIL = {
   gap: 0.35,
 } as const;
 
-export const CROWN = { takeRatio: 1.02 } as const;
+export const CROWN = {
+  takeRatio: 1.02,
+  /** in solo rounds food comes to the King from this much further away */
+  pull: 0.9,
+  /** Crown Arena: growth is normal at this many times the room's middle size, slower above it, faster below it */
+  par: 1.7, slowest: 0.08, fastest: 2.2,
+  /** Crown Arena: the King drops this share of its size per second once it is `heavyFrom` times the middle size, as food for everybody */
+  leak: 0.012, heavyFrom: 1.8,
+  /** Crown Arena: people and bots come back at this share of the middle size, never below the starting size */
+  comeback: 0.8,
+} as const;
 
 export const FOOD = {
   max: 900,
@@ -131,11 +141,13 @@ export const BOSS = {
   enrageAt: 0.4,
   hitProtect: 1.25,
   weakPoints: 3,
-  recoverSeconds: 5.2,
+  recoverSeconds: 3.9,
+  /** a dodged attack leaves the boss open for this much longer */
+  cleanSeconds: 5,
   warnSeconds: 1.05,
   enragedWarnSeconds: 0.9,
   roamSeconds: 0.6,
-  stunSeconds: 2.6,
+  stunSeconds: 3.6,
   coilStunShare: 0.05,
   coilCooldown: 22,
 } as const;

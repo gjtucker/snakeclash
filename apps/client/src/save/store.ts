@@ -75,13 +75,15 @@ export class SaveStore {
   private write(k: string, v: string): boolean { try { this.box.setItem(k, v); return true; } catch { return false; } }
   save(): void { this.data.saved = Math.max(Date.now(), this.data.saved + 1); if (this.write(KEYS[this.slot]!, pack(this.data))) this.slot = 1 - this.slot; }
   exportCode(): string { const b = new TextEncoder().encode(pack(this.data)); let s = ''; for (const x of b) s += String.fromCharCode(x); return 'SC1-' + btoa(s).replaceAll('+', '-').replaceAll('/', '_').replaceAll('=', ''); }
-  importCode(code: string): boolean {
+  /** Reads a save code without using it. */
+  readCode(code: string): SaveData | null {
     try {
-      const t = code.trim().replace(/\s+/g, ''); if (!t.startsWith('SC1-')) return false;
+      const t = code.trim().replace(/\s+/g, ''); if (!t.startsWith('SC1-')) return null;
       const s = atob(t.slice(4).replaceAll('-', '+').replaceAll('_', '/')), d = unpack(new TextDecoder().decode(Uint8Array.from(s, (c) => c.charCodeAt(0))));
-      if (!d) return false; this.data = d; this.save(); this.save(); return true;
-    } catch { return false; }
+      return d;
+    } catch { return null; }
   }
+  importCode(code: string): boolean { const d = this.readCode(code); if (!d) return false; this.data = d; this.save(); this.save(); return true; }
   wipe(): void { for (const k of KEYS) { try { this.box.removeItem(k); } catch { /* storage blocked */ } } this.data = newSave(); this.save(); }
 }
 /** Private windows may refuse storage: play on, remember nothing. */
