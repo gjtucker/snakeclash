@@ -1,9 +1,11 @@
 import * as THREE from 'three';
 import { merge, tint } from './biome.ts';
+import { crownShape } from './show.ts';
 
 const gold = (): THREE.MeshStandardMaterial => new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.22, metalness: 0.75, envMapIntensity: 1.5, emissive: 0x6b3f00, emissiveIntensity: 0.55 });
-export function makeCrown(): THREE.Object3D {
-  const parts: THREE.BufferGeometry[] = [];
+export function makeCrown(id = 'classic'): THREE.Object3D {
+  const parts: THREE.BufferGeometry[] = crownShape(id);
+  if (!parts.length) {
   parts.push(tint(new THREE.TorusGeometry(0.62, 0.13, 8, 28).rotateX(Math.PI / 2), 0xffc02e));
   const band = new THREE.CylinderGeometry(0.7, 0.6, 0.5, 28, 1, true).translate(0, 0.22, 0); parts.push(tint(band, 0xffb21c), tint(new THREE.CylinderGeometry(0.66, 0.56, 0.5, 28, 1, true).scale(-1, 1, 1).translate(0, 0.22, 0), 0xe08a10));
   for (let i = 0; i < 6; i++) {
@@ -11,8 +13,9 @@ export function makeCrown(): THREE.Object3D {
     parts.push(tint(new THREE.ConeGeometry(0.24, 0.62, 6).translate(x * 0.68, 0.68, z * 0.68), 0xffc02e), tint(new THREE.SphereGeometry(0.13, 10, 8).translate(x * 0.7, 1.02, z * 0.7), 0xffe28a));
     parts.push(tint(new THREE.SphereGeometry(0.1, 8, 6).translate(Math.cos(a + 0.52) * 0.68, 0.22, Math.sin(a + 0.52) * 0.68), i % 2 ? 0xf2542d : 0x1fa7a0));
   }
-  const g = merge(parts); g.computeVertexNormals();
-  const m = new THREE.Mesh(g, gold()); m.castShadow = true; const o = new THREE.Group(); o.add(m); o.visible = false; return o;
+  }
+  const g = merge(parts), mat = gold(); g.computeVertexNormals(); if (id !== 'classic') { mat.metalness = 0.15; mat.roughness = 0.35; mat.emissiveIntensity = 0.12; }
+  const m = new THREE.Mesh(g, mat); m.castShadow = true; const o = new THREE.Group(); o.add(m); o.visible = false; return o;
 }
 /** The golden fruit: a pear-apple with a leaf, bigger than anything else you can eat. */
 export function makeGolden(): THREE.Object3D {

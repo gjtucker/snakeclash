@@ -84,6 +84,8 @@ export class BossBrain {
   /** the player may devour it with the next bite */
   ready = false;
   readonly weak: WeakPoint[] = [];
+  /** bites in a row without being hit */
+  clean = 0;
   pullX = 0; pullY = 0;
   /** 1 = nothing bitten away yet, 0 = small enough to devour */
   progress = 1;
@@ -281,7 +283,7 @@ export class BossBrain {
         this.speed = t < W ? 2 : r.bossDef.speed * 1.25;
         this.aim = toP;
         if (this.rep === 0) { this.rep = 1; hz.add('circle', a, { x: b.x, y: b.y, r: 4, warn: W, life: 0.2, soft: true }); this.nextAt = W; }
-        if (t >= this.nextAt && t < W + 3.4) { this.nextAt += 0.17; hz.add('pool', a, { x: b.x, y: b.y, r: 1.7, warn: 0.5, life: 3.6 + more }); }
+        if (t >= this.nextAt && t < W + 3.4) { this.nextAt += 0.17; hz.add('pool', a, { x: b.x, y: b.y, r: 3.1, warn: 0.5, life: 4.2 + more }); }
         if (t > W + 3.5) this.finishAttack(r);
         break;
       case 'meteors':
@@ -332,7 +334,7 @@ export class BossBrain {
         w.open = false;
         if (w.armor) { w.armor = false; w.open = false; r.events.add('bossCrack', h.id, this.snake.id, bx, by); }
         else {
-          const cut = h.size * BOSS.biteShare;
+          const cut = h.size * BOSS.biteShare * (1 + BOSS.cleanBonus * Math.min(BOSS.cleanMax, this.clean)); this.clean++;
           this.snake.size = Math.max(1, this.snake.size - cut); r.bites++;
           r.events.add('bossBite', h.id, this.snake.id, bx, by, cut);
         }
@@ -350,7 +352,7 @@ export class BossBrain {
   hurt(r: Round, h: Snake, nx: number, ny: number): void {
     if (h.bumpProtect > 0 || h.spawnProtect > 0 || r.phase !== 'boss' || this.ready) return;
     const d = Math.sqrt(nx * nx + ny * ny) || 1, lost = h.size * BOSS.hitShare;
-    h.setSize(h.size - lost); h.bumpProtect = BOSS.hitProtect; h.hurtFlash = 0.6; r.hits++;
+    h.setSize(h.size - lost); h.bumpProtect = BOSS.hitProtect; h.hurtFlash = 0.6; r.hits++; this.clean = 0;
     h.kx = (nx / d) * 11; h.ky = (ny / d) * 11;
     r.releaseCoil(h, 'coilEnd');
     r.events.add('bossHit', this.snake.id, h.id, h.x, h.y, lost);

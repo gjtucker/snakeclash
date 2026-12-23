@@ -67,9 +67,9 @@ export class App {
     c.classList.toggle('reduce', s.reducedMotion); c.classList.toggle('high-contrast', s.contrast); c.classList.toggle('color-safe', s.colorSafe); c.classList.toggle('left-hand', s.dashSide === 'left');
     c.classList.toggle('no-touch', !matchMedia('(any-pointer: coarse)').matches);
     setMapColors(s.colorSafe ? '#E8710A' : '#D7263D', s.colorSafe ? '#1B7FBD' : '#2F9E77');
-    this.view.setQuality(this.quality);
+    this.view.setQuality(this.quality); this.view.hazards.setColorBlind(s.colorSafe);
   }
-  resize(): void { const w = innerWidth, hh = innerHeight; this.view.resize(w, hh); const tall = hh > w * 1.05; this.map.resize(w, hh, { top: 70, right: 0, bottom: tall ? 250 : 130, left: 0 }); this.drewAfter = false; }
+  resize(): void { const w = innerWidth, hh = innerHeight; this.view.resize(w, hh); const tall = hh > w * 1.05; this.map.resize(w, hh, { top: hh < 480 ? 50 : 70, right: 0, bottom: tall ? 250 : hh < 480 ? 92 : 130, left: 0 }); this.drewAfter = false; }
 
   // ---------------------------------------------------------------- screens
   /** Runs when the screen being built goes away. */
@@ -136,7 +136,7 @@ export class App {
     const cfg: RoundConfig = { seed, world, mode: 'solo', players: [{ name: this.name, skin: p.skin, mods, headStart: has('head'), frenzy: has('frenzy'), lure: has('lure'), pilot: o.pilot }], botNames: BOT_NAMES, botSkins: App.BOT_SKINS, relaxed: this.save.settings.relaxed, intro: !p.introDone, bossAt: o.rematchAt ?? (o.rel === undefined ? undefined : o.rel * bossRelative(world)), biome: o.biome, arenaSeconds: o.arenaSeconds, boss: o.boss, modifier: o.modifier };
     if (has('shield')) mods.shield = 1;
     const s = new Session({ view: this.view, hud: this.hud, audio: this.audio, input: this.input, buzz: this.buzz }, cfg, riddle, (out, r) => this.finish(out, r, s, o, seed));
-    this.session = s; this.resize(); this.dressPlayers();
+    this.session = s; s.teach = this.p.stats.rounds < 3; this.resize(); this.dressPlayers(); this.view.perform('enter', 0);
   }
   private finish(out: Outcome, r: Round, s: Session, o: StartOptions, seed: number): void {
     const rematch = o.rematchAt !== undefined;
@@ -145,7 +145,7 @@ export class App {
     this.playedSince += out.seconds; this.store.save(); this.last = { opts: o, seed, result: res, people };
     this.mode = 'after'; this.drewAfter = false; this.input.enabled = false; this.hud.root.style.display = 'none';
     const input: ResultsInput = { result: res, people, wrongRiddle: s.riddle && out.riddle === 'wrong' ? s.riddle.def : null, rematchAt: !out.win && !rematch && out.gateSize > 0 ? out.gateSize : null };
-    const go = (): void => { this.show((a) => results(a, input)); for (const id of res.newAchievements) this.praise(id); };
+    const go = (): void => { this.show((a) => results(a, input)); if (res.newAchievements.length) this.sfx('unlock'); };
     if (out.win) warp(this, res, go); else go();
   }
   people(r: Round): Person[] {

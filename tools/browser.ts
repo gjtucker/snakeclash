@@ -26,8 +26,8 @@ export function serveFolder(dir: string, port = 0): Promise<{ url: string; stop:
   return new Promise((ok) => s.listen(port, () => ok({ url: `http://localhost:${(s.address() as AddressInfo).port}/`, stop: () => { s.closeAllConnections(); s.close(); } })));
 }
 /** Builds a private copy of the client with test hooks and serves it, so several tools can run side by side. */
-export async function serve(port = 0): Promise<{ url: string; stop: () => void }> {
+export async function serve(port = 0): Promise<{ url: string; dir: string; stop: () => void }> {
   const dir = mkdtempSync(join(tmpdir(), 'snake-shots-'));
   await build({ ...base(true), configFile: false, logLevel: 'error', plugins: [title()], build: { target: 'es2022', outDir: dir, emptyOutDir: true, minify: false, reportCompressedSize: false } });
-  const s = await serveFolder(dir, port); return { url: s.url, stop: () => { s.stop(); rmSync(dir, { recursive: true, force: true }); } };
+  const s = await serveFolder(dir, port); return { url: s.url, dir, stop: () => { s.stop(); rmSync(dir, { recursive: true, force: true }); } };
 }

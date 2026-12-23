@@ -252,7 +252,7 @@ export class Room {
       const paid = seconds >= Math.min(ARENA.minPaySeconds, r.arenaSeconds / 2);
       m.over = { t: 'over', round: this.roundNo, rows, place: at + 1, coins: !paid ? 0 : at < 3 ? ECONOMY.winCoins : ECONOMY.lossCoins, seconds, nextIn: this.times.results };
       m.link?.send(m.over);
-      if (paid) this.store.record({ id: m.who.id, secret: m.who.secret, name: m.who.name, avatar: m.who.avatar, level: m.who.level, skin: m.who.skin, size: row.best, crown: row.crown, won: at === 0 });
+      if (paid) this.store.record({ id: m.who.id, secret: m.who.secret, name: m.who.name, avatar: m.who.avatar, size: row.best, crown: row.crown, won: at === 0 });
     }
     this.tell();
   }

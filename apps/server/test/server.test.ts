@@ -44,7 +44,7 @@ describe('rooms', () => {
     await until('the rematch', () => rounds === 2 && a.round!.ready); expect(a.round!.people[a.round!.meId]!.best).toBeGreaterThanOrEqual(100);
     await w.s.store.save(); const file = JSON.parse(readFileSync(join(w.dir, 'scores.json'), 'utf8')) as { players: Record<string, object> };
     expect(Object.keys(file.players)).toHaveLength(2);
-    for (const p of Object.values(file.players)) expect(Object.keys(p).sort()).toEqual(['avatar', 'crown', 'key', 'level', 'name', 'rounds', 'size', 'skin', 'wins']);
+    for (const p of Object.values(file.players)) expect(Object.keys(p).sort()).toEqual(['avatar', 'crown', 'key', 'name', 'rounds', 'size', 'wins']);
   });
   it('joins a running round with a fresh start, and gives the slot back to a bot', async () => {
     const w = await up({ times: { lobby: 0.1, round: 30 } }), a = player(w), b = player(w); a.quick(); await until('round', () => a.round?.ready === true); await sleep(1200);
@@ -135,16 +135,16 @@ describe('defence', () => {
 });
 
 describe('scores', () => {
-  const score = { id: 'player-one', secret: 'secret-one', name: [1, 2] as [number, number], avatar: [1], level: 4, skin: 'pip', size: 500.4, crown: 33.33, won: true };
+  const score = { id: 'player-one', secret: 'secret-one', name: [1, 2] as [number, number], avatar: [1], size: 500.4, crown: 33.33, won: true };
   it('keeps the best, survives a restart, and never keeps the secret', async () => {
     const d = folder(), s = new Store(d); expect(s.record(score)).toBe(true); s.record({ ...score, size: 90, crown: 50, won: false }); expect(s.record({ ...score, secret: 'other-secret', size: 1e9 })).toBe(false); await s.close();
     expect(readdirSync(d)).toEqual(['scores.json']); expect(readFileSync(s.file, 'utf8')).not.toContain('secret-one');
     const t = new Store(d); expect(t.find('player-one', 'secret-one')).toMatchObject({ size: 500, crown: 50, wins: 1, rounds: 2 }); expect(t.find('player-one', 'nope')).toBeNull();
-    const l = t.leaderboard('player-one'); expect(l.size[0]).toEqual({ name: [1, 2], avatar: [1], value: 500, level: 4, skin: 'pip', best: 500, crown: 50, me: true }); expect(JSON.stringify(t.leaderboard())).not.toContain('player-one');
+    const l = t.leaderboard('player-one'); expect(l.size[0]).toEqual({ name: [1, 2], avatar: [1], value: 500, best: 500, crown: 50, me: true }); expect(JSON.stringify(t.leaderboard())).not.toContain('player-one');
   });
   it('reads files from before level and skin were kept', () => {
     const d = folder(); writeFileSync(join(d, 'scores.json'), JSON.stringify({ v: 1, players: { 'old-player': { key: 'k', name: [1, 2], avatar: [], size: 300, crown: 9, wins: 0, rounds: 1 } } }));
-    expect(new Store(d).leaderboard().size[0]).toEqual({ name: [1, 2], avatar: [], value: 300, level: 1, skin: '', best: 300, crown: 9 });
+    expect(new Store(d).leaderboard().size[0]).toEqual({ name: [1, 2], avatar: [], value: 300, best: 300, crown: 9 });
   });
   it('starts over beside a damaged file', () => {
     const d = folder(); writeFileSync(join(d, 'scores.json'), '{"v":1,"players":{"a'); const e = console.error; console.error = () => {};

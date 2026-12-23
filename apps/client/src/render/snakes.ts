@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { applyAct, type Act } from './show.ts';
 import { TAU, wrap, type Snake, type Vec } from '@snake/sim';
 import { DATA_N, SPINE_N } from './skin-shader.ts';
 import { makeBodyMaterial, makeHeadMaterial, type SkinUniforms } from './skin-material.ts';
@@ -71,6 +72,8 @@ export class SnakeRenderer {
     for (let i = 0; i < MAX_ROWS; i++) this.faces.push(new Face());
   }
 
+  /** the one snake that is arriving or celebrating */
+  readonly act: Act = { slot: -1, kind: 'enter', id: '', t: 0, heading: 0, on: false };
   private batch(sil: number): HeadBatch {
     let b = this.heads.get(sil);
     if (b) return b;
@@ -184,6 +187,7 @@ export class SnakeRenderer {
       sp[k + 1] = R * 0.82 * Math.max(0.3, w) + f.lift * R * 1.5 * Math.exp(-((d - 9) ** 2) / 50) - sink * (1 + t * 0.6);
       sp[k + 3] = w;
     }
+    if (this.act.on && this.act.slot === s.id) { this.act.heading = applyAct(this.act, sp, at0, R, L, s.heading); return true; }
     return seen;
   }
 
@@ -198,7 +202,7 @@ export class SnakeRenderer {
     const sp = this.spine, at = row * SPINE_N * 4;
     const h = this.batch(p.def.silhouette);
     if (h.count >= HEAD_CAP) return;
-    const n = h.count++, heading = s.heading;
+    const n = h.count++, heading = this.act.on && this.act.slot === s.id ? this.act.heading : s.heading;
     h.rows.array[n] = row;
     const size = R * (1.12 + 0.16 * f.pop);
     e.set(f.roll * 0.3, -heading, f.jaw * 0.12 + 0.04 * Math.sin(o.time * 3 + seed * 9), 'YZX'); q.setFromEuler(e);

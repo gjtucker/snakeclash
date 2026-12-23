@@ -3,12 +3,12 @@ import { createHash, timingSafeEqual } from 'node:crypto';
 import { existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs';
 import { rename, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
-import { validSkin, type BoardRow, type Leaderboard, type NamePair } from '@snake/sim';
+import { type BoardRow, type Leaderboard, type NamePair } from '@snake/sim';
 
 /** Everything the server ever keeps about a person. `key` is a hash of the device's secret, needed to delete the entry. */
-export interface PlayerRecord { key: string; name: NamePair; avatar: number[]; level: number; skin: string; size: number; crown: number; wins: number; rounds: number }
+export interface PlayerRecord { key: string; name: NamePair; avatar: number[]; size: number; crown: number; wins: number; rounds: number }
 interface FileShape { v: 1; players: Record<string, PlayerRecord> }
-export interface RoundScore { id: string; secret: string; name: NamePair; avatar: number[]; level: number; skin: string; size: number; crown: number; won: boolean }
+export interface RoundScore { id: string; secret: string; name: NamePair; avatar: number[]; size: number; crown: number; won: boolean }
 
 const TOP = 50, MAX_PLAYERS = 50_000;
 const hash = (secret: string): string => createHash('sha256').update('snake:' + secret).digest('base64url');
@@ -30,8 +30,7 @@ export class Store {
       if (f.v !== 1 || typeof f.players !== 'object') throw new Error('unknown format');
       for (const [id, p] of Object.entries(f.players)) {
         if (typeof p.key === 'string' && num(p.size) && num(p.crown) && num(p.wins) && num(p.rounds) && Array.isArray(p.name) && Array.isArray(p.avatar)) {
-          // Files from before these two were kept.
-          this.players.set(id, { ...p, level: num(p.level) ? p.level : 1, skin: validSkin(p.skin) ? p.skin : '' });
+          this.players.set(id, { key: p.key, name: p.name, avatar: p.avatar, size: p.size, crown: p.crown, wins: p.wins, rounds: p.rounds });
         }
       }
     } catch (e) {
@@ -50,8 +49,8 @@ export class Store {
   record(s: RoundScore): boolean {
     let p = this.players.get(s.id);
     if (p && !same(p.key, hash(s.secret))) return false;
-    if (!p) { if (this.players.size >= MAX_PLAYERS) this.dropWeakest(); p = { key: hash(s.secret), name: s.name, avatar: s.avatar, level: s.level, skin: s.skin, size: 0, crown: 0, wins: 0, rounds: 0 }; this.players.set(s.id, p); }
-    p.name = s.name; p.avatar = s.avatar; p.level = s.level; p.skin = s.skin; p.rounds++;
+    if (!p) { if (this.players.size >= MAX_PLAYERS) this.dropWeakest(); p = { key: hash(s.secret), name: s.name, avatar: s.avatar, size: 0, crown: 0, wins: 0, rounds: 0 }; this.players.set(s.id, p); }
+    p.name = s.name; p.avatar = s.avatar; p.rounds++;
     p.size = Math.max(p.size, Math.round(s.size)); p.crown = Math.max(p.crown, Math.round(s.crown * 10) / 10); if (s.won) p.wins++;
     this.changed();
     return true;
@@ -66,7 +65,7 @@ export class Store {
   }
   leaderboard(me = ''): Leaderboard {
     const list = (get: (p: PlayerRecord) => number): BoardRow[] => [...this.players].filter(([, p]) => get(p) > 0).sort((a, b) => get(b[1]) - get(a[1])).slice(0, TOP)
-      .map(([id, p]) => ({ name: p.name, avatar: p.avatar, value: get(p), level: p.level, skin: p.skin, best: p.size, crown: p.crown, ...(id === me ? { me: true } : {}) }));
+      .map(([id, p]) => ({ name: p.name, avatar: p.avatar, value: get(p), best: p.size, crown: p.crown, ...(id === me ? { me: true } : {}) }));
     const make = (): Leaderboard => ({ size: list((p) => p.size), crown: list((p) => p.crown), wins: list((p) => p.wins) });
     return me ? make() : (this.board ??= make());
   }

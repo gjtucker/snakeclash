@@ -13,7 +13,6 @@ export const PATTERN_GLSL = /* glsl */ `
 float gW;
 float h11(float n) { n = fract(n * 0.1031); n *= n + 33.33; n *= n + n; return fract(n); }
 float h21(vec2 p) { vec3 q = fract(vec3(p.xyx) * 0.1031); q += dot(q, q.yzx + 33.33); return fract((q.x + q.y) * q.z); }
-float aa(float d) { float w = fwidth(d) * 0.75 + 1e-4; return smoothstep(-w, w, d); }
 float A(float d) { return smoothstep(-gW, gW, d); }
 float tri(float x) { return abs(fract(x) - 0.5) * 2.0; }
 mat2 rot(float a) { float c = cos(a), s = sin(a); return mat2(c, -s, s, c); }
@@ -74,9 +73,9 @@ vec4 patBase(int id, vec2 p, float t, float s) {
     float d = abs(fract((u - abs(y) * 0.8) / 2.6 + t * 0.09) - 0.5) * 2.6; d *= 0.78; b = A(0.62 - d); c = A(0.24 - d); return vec4(b, c, 1.0, 0.0);
   }
   if (id == 4) { // Harlequin: diamonds with studs where they meet
-    vec2 q = vec2(u / 1.9, v * 2.0); float m = q.x + q.y, n = q.x - q.y; vec2 w = (vec2(tri(m), tri(n)) - 0.0) * 0.5;
-    float d = min(0.5 - abs(w.x - 0.0) , 0.5); vec2 e = abs(fract(vec2(m, n)) - 0.5) - 0.5; float near = max(e.x, e.y); // 0 on a seam
-    float odd = mod(floor(m) + floor(n), 2.0); b = odd * A(-near * 1.35 - 0.03); d = length(fract(vec2(m, n) + 0.5) - 0.5) * 1.35;
+    vec2 q = vec2(u / 1.9, v * 2.0); float m = q.x + q.y, n = q.x - q.y;
+    vec2 e = abs(fract(vec2(m, n)) - 0.5) - 0.5; float near = max(e.x, e.y); // 0 on a seam
+    float odd = mod(floor(m) + floor(n), 2.0); b = odd * A(-near * 1.35 - 0.03); float d = length(fract(vec2(m, n) + 0.5) - 0.5) * 1.35;
     float k = 0.5 + 0.5 * sin(t * 1.5 + floor(m + 0.5) * 1.7 + floor(n + 0.5) * 2.3); c = A(0.24 + 0.05 * k - d); return vec4(b, c, k, 0.0);
   }
   if (id == 5) { // Lattice: crossed bars, light runs along the knots
@@ -84,7 +83,7 @@ vec4 patBase(int id, vec2 p, float t, float s) {
     b = max(A(0.17 - d.x), A(0.17 - d.y)); vec2 k = fract(m) - 0.5; float e = max(abs(k.x), abs(k.y)) * 1.24, w = 0.5 + 0.5 * sin(u * 0.8 - t * 1.4); c = A(0.27 - e); return vec4(b, c, w, 0.0);
   }
   if (id == 6) { // Tide: rolling waves with a foam line
-    float z = u / 2.7 - t * 0.07 + 0.16 * sin(v * TAU_ * 1.5 * 2.0 + t * 0.6) * 0.6 + 0.12 * sin(v * TAU_ - t * 0.5); float d = fract(z) * 2.7;
+    float z = u / 2.7 - t * 0.07 + 0.16 * sin(v * TAU_ * 3.0 + t * 0.6) * 0.6 + 0.12 * sin(v * TAU_ - t * 0.5); float d = fract(z) * 2.7;
     b = A(d - 0.05) * A(1.35 - d); c = A(d - 0.05) * A(0.32 - d); float r = abs(d - 0.75); c = max(c, A(0.09 - r)); return vec4(b, c, 0.6, -0.1);
   }
   if (id == 7) { // Tortoise: plates with a lit heart
@@ -110,21 +109,21 @@ vec4 patBase(int id, vec2 p, float t, float s) {
   }
   // Marble: slow veins in polished stone
   vec2 q = vec2(u * 0.55, v * 2.0 + 2.0); float n = vn(q + vec2(t * 0.05, 0.0), 4.0), m = vn(q * 2.0 + vec2(n * 2.6, 0.0) - vec2(t * 0.04, 0.0), 8.0), z = n * 0.62 + m * 0.38;
-  b = smoothstep(0.47, 0.5 + gW * 0.4, z); float w = abs(z - 0.485) ; c = smoothstep(0.03 + gW * 0.2, 0.012, w * (0.55 + m * 0.6)); c = max(c, smoothstep(0.02 + gW * 0.2, 0.006, abs(z - 0.69)));
+  b = smoothstep(0.47, 0.5 + gW * 0.4, z); float w = abs(z - 0.485) ; c = (1.0 - smoothstep(0.012, 0.03 + gW * 0.2, w * (0.55 + m * 0.6))); c = max(c, (1.0 - smoothstep(0.006, 0.02 + gW * 0.2, abs(z - 0.69))));
   return vec4(b, c, 0.5, -0.1);
 }
 vec4 patMore(int id, vec2 p, float t, float s) {
   float u = p.x, v = p.y, y = v * 3.14159265, b = 0.0, c = 0.0, g = 0.0; vec2 i, f;
   if (id == 13) { // Plume: long feathers with a quill and a bright tip
     vec4 q = tile(p, 5.0, 0.86, 0.66, 1.9); float w = 0.5 + 0.5 * sin(t * 1.2 - u * 0.6); float quill = A(0.07 - abs(q.z)) * step(0.0, q.y), rim = 1.0 - A(q.x - 0.1), tip = smoothstep(0.72 - 0.08 * w, 0.76 - 0.08 * w, q.y);
-    b = max(tip, step(0.5, q.w) * 0.0); c = max(rim, quill * (1.0 - tip)); return vec4(b, c, w * 0.8, 0.0);
+    b = tip; c = max(rim, quill * (1.0 - tip)); return vec4(b, c, w * 0.8, 0.0);
   }
   if (id == 14) { // Wicker: over, under, with one lit strand
     cells(p, 6.0, 1.0472, 0.0, i, f); float o = mod(i.x + i.y, 2.0); vec2 q = o > 0.5 ? f : f.yx; float d = abs(q.y), e = 0.5236 - abs(q.x);
     float strand = A(0.4 - d); float w = smoothstep(0.75, 1.0, sin(i.x * 0.7 - t * 1.2)); b = o > 0.5 ? strand : 0.0; c = A(0.11 - d) * A(e - 0.12); if (o < 0.5) { b = 1.0 - strand; c = 0.0; } return vec4(b, c, 0.25 + w, 0.1);
   }
   if (id == 15) { // Checker: every light square holds a turning tile
-    cells(p, 6.0, 1.0472, 0.0, i, f); float o = mod(i.x + i.y, 2.0), h = h21(i); b = mod(floor(u / 1.0472) + 0.0, 2.0); vec2 e = 0.5236 - abs(f); float ed = min(e.x, e.y); b = o > 0.5 ? A(ed) : 1.0 - A(ed); b = o;
+    cells(p, 6.0, 1.0472, 0.0, i, f); float o = mod(i.x + i.y, 2.0); vec2 e = 0.5236 - abs(f); float ed = min(e.x, e.y); b = o > 0.5 ? A(ed) : 1.0 - A(ed);
     vec2 q = abs(rot(0.7854 * (1.0 + sin(t * 0.8 + i.x * 0.7))) * f); c = o * A(0.22 - max(q.x, q.y)); return vec4(b, c, 0.6, 0.0);
   }
   if (id == 16) { // Ribbon: a candy twist, winding forever
@@ -229,21 +228,21 @@ vec4 patRare(int id, vec2 p, float t, float s) {
     cells(p, 6.0, 1.3, 1.0, i, f); vec2 q = abs(f) - vec2(0.4, 0.27); float d = -max(q.x, q.y), h = h21(i), on = smoothstep(0.35, 0.5, 0.5 + 0.5 * sin(t * 0.35 + h * 40.0)); float bars = max(A(0.035 - abs(f.x)), A(0.035 - abs(f.y))); b = A(d + 0.11); c = A(d) * on * (1.0 - bars); return vec4(b, c, 1.0, 0.0);
   }
   if (id == 43) { // Galaxy: long arms and slow stars
-    float z = u * 0.42 + v * 1.0 - t * 0.05, n = vn(vec2(u * 0.9 + t * 0.06, v * 3.0 + 3.0), 6.0), d = abs(fract(z + (n - 0.5) * 0.45) - 0.5) * 2.0; b = smoothstep(0.62, 0.62 - gW - 0.03, d + (n - 0.5) * 0.5); c = smoothstep(0.17, 0.17 - gW - 0.02, d + (n - 0.5) * 0.3);
+    float z = u * 0.42 + v - t * 0.05, n = vn(vec2(u * 0.9 + t * 0.06, v * 3.0 + 3.0), 6.0), d = abs(fract(z + (n - 0.5) * 0.45) - 0.5) * 2.0; b = (1.0 - smoothstep(0.59 - gW, 0.62, d + (n - 0.5) * 0.5)); c = (1.0 - smoothstep(0.15 - gW, 0.17, d + (n - 0.5) * 0.3));
     cells(p, 7.0, 0.9, 1.0, i, f); float h = h21(i), w = 0.5 + 0.5 * sin(t * 1.4 + h * 40.0); f += (vec2(h, h21(i + 3.0)) - 0.5) * 0.5; vec2 q = abs(f); c = max(c, A((0.2 + 0.07 * w - q.x - q.y) * 0.7) * step(0.45, h)); return vec4(b, c, w, 0.0);
   }
   if (id == 44) { // Mended: porcelain with gold seams and a painted band
-    vec4 q = voro(vec2(u * 0.42, v * 1.0 + 0.5) + 0.0, 2.0, 0.0); float n = vn(vec2(u * 2.0, v * 5.0 + 5.0), 10.0) - 0.5, e = (q.y - q.x) * 1.2 + n * 0.16, w = 0.5 + 0.5 * sin(u * 0.6 - t * 1.0); c = A(0.1 - abs(e - 0.02)); cells(p, 5.0, 1.4, 1.0, i, f); float r = length(f), a = atan(f.y, f.x), k = h21(i); b = A(0.3 + 0.12 * cos(a * 5.0) - r) * step(0.4, k) * (1.0 - A(0.11 - r)); return vec4(b, c, 0.35 + 0.65 * w * w, -0.1);
+    vec4 q = voro(vec2(u * 0.42, v + 0.5), 2.0, 0.0); float n = vn(vec2(u * 2.0, v * 5.0 + 5.0), 10.0) - 0.5, e = (q.y - q.x) * 1.2 + n * 0.16, w = 0.5 + 0.5 * sin(u * 0.6 - t * 1.0); c = A(0.1 - abs(e - 0.02)); cells(p, 5.0, 1.4, 1.0, i, f); float r = length(f), a = atan(f.y, f.x), k = h21(i); b = A(0.3 + 0.12 * cos(a * 5.0) - r) * step(0.4, k) * (1.0 - A(0.11 - r)); return vec4(b, c, 0.35 + 0.65 * w * w, -0.1);
   }
   if (id == 45) { // Keys: a keyboard along the back, playing itself
     float k = u / 0.72, n = floor(k), x = (fract(k) - 0.5) * 0.72; float m = mod(n, 7.0), black = (m == 2.0 || m == 6.0) ? 0.0 : 1.0; float line = A(0.045 - (0.36 - abs(x))); float kb = floor(k - 0.5), xb = (fract(k - 0.5) - 0.5) * 0.72, mb = mod(kb, 7.0); float bl = (mb == 2.0 || mb == 6.0) ? 0.0 : 1.0; b = max(line, bl * A(0.21 - abs(xb)) * A(1.5 - abs(y - 1.55)));
-    float press = smoothstep(0.8, 1.0, sin(n * 2.4 + floor(t * 0.0) + t * 1.2)); c = press * (1.0 - b); c = max(c, A(0.1 - abs(abs(v) * 3.14159 - 2.7))); return vec4(b, c, 0.7, 0.0);
+    float press = smoothstep(0.8, 1.0, sin(n * 2.4 + t * 1.2)); c = press * (1.0 - b); c = max(c, A(0.1 - abs(abs(v) * 3.14159 - 2.7))); return vec4(b, c, 0.7, 0.0);
   }
   if (id == 46) { // Contour: a mountain map
-    float n = vn(vec2(u * 0.5 + t * 0.03, v * 1.5 + 1.5), 3.0) * 0.72 + vn(vec2(u, v * 3.0 + 3.0), 6.0) * 0.28, z = n * 6.5, d = abs(fract(z) - 0.5), fl = floor(z + 0.5); float w = gW * 1.4 + 0.02; b = step(4.0, z + 0.0) ; b = smoothstep(3.5 - w, 3.5 + w, z); c = smoothstep(0.17 + w, 0.17, abs(fract(z) - 0.5)); float hop = smoothstep(0.6, 1.0, sin(fl * 1.3 - t * 1.0)); return vec4(b, c, hop, 0.0);
+    float n = vn(vec2(u * 0.5 + t * 0.03, v * 1.5 + 1.5), 3.0) * 0.72 + vn(vec2(u, v * 3.0 + 3.0), 6.0) * 0.28, z = n * 6.5, fl = floor(z + 0.5); float w = gW * 1.4 + 0.02; b = smoothstep(3.5 - w, 3.5 + w, z); c = (1.0 - smoothstep(0.17, 0.17 + w, abs(fract(z) - 0.5))); float hop = smoothstep(0.6, 1.0, sin(fl * 1.3 - t * 1.0)); return vec4(b, c, hop, 0.0);
   }
   if (id == 47) { // Facets: cut ice, planes catching light in turn
-    vec2 q = vec2(u / 1.5, v * 2.5 + 0.5); q.y += 0.5 * mod(floor(q.x), 2.0) * 0.0; vec2 k = floor(q), r = q - k; float up = step(r.x + r.y * 0.0, 0.0); float o = mod(k.x + k.y, 2.0), e = o > 0.5 ? r.x - r.y : r.x + r.y - 1.0; float side = step(0.0, e), h = h21(vec2(k.x, mod(k.y, 5.0)) * 2.0 + side), w = 0.5 + 0.5 * sin(t * 0.8 + h * 40.0);
+    vec2 q = vec2(u / 1.5, v * 2.5 + 0.5); vec2 k = floor(q), r = q - k; float o = mod(k.x + k.y, 2.0), e = o > 0.5 ? r.x - r.y : r.x + r.y - 1.0; float side = step(0.0, e), h = h21(vec2(k.x, mod(k.y, 5.0)) * 2.0 + side), w = 0.5 + 0.5 * sin(t * 0.8 + h * 40.0);
     b = step(0.45, h) * 0.85 + 0.15 * w; vec2 ed = min(r, 1.0 - r) * 1.3; float m = min(min(ed.x, ed.y), abs(e) * 0.92); c = max(A(0.055 - m), step(0.86, h)); return vec4(b, c, w, -0.15);
   }
   if (id == 48) { // Marquee: awning stripes, scalloped edge, bulbs taking turns

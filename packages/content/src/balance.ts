@@ -10,8 +10,8 @@ export const WORLD = {
   arenaExponent: 0.84,
   /** How much of the boss's extra growth ordinary bots keep up with. 0 = none, 1 = all. */
   botPowerExponent: 0.1,
-  /** food is worth neededPower(N) ^ -thinFood of its plain value: 26% less at the last world, nothing at the first */
-  thinFood: 0.1,
+  /** food is worth neededPower(N) ^ -thinFood of its plain value: 63% less at the last world, nothing at the first */
+  thinFood: 0.33,
   worldsPerBiome: 5,
   warpFactor: 2,
   warpMaxPerWorld: 2,
@@ -120,6 +120,9 @@ export const BOT = {
 
 export const BOSS = {
   biteShare: 0.1,
+  /** every bite in a row without being hit adds this much to the next one, up to cleanMax bites */
+  cleanBonus: 0.12,
+  cleanMax: 5,
   hitShare: 0.08,
   loseShare: 0.2,
   enrageAt: 0.4,

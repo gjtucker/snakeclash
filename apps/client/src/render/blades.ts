@@ -47,7 +47,11 @@ const KINDS: Readonly<Record<string, Kind>> = {
   frills: { row: 'pair', side: 0.85, size: 1.35, gap: 1.35, color: 'b', wave: 0.1, make: () => join([[tube([[0, -0.1, 0], [-0.08, 0.2, 0], [-0.2, 0.4, 0]], (t) => 0.2 + 0.3 * t - (t > 0.8 ? (t - 0.8) * 1.3 : 0), 5, 8, 0.24, [0, 0, 1]), 1]]) },
   paddles: { row: 'pair', side: 0.95, size: 1.4, gap: 2.6, color: 'b', flap: 0.3, make: () => join([[tube([[0.05, -0.1, 0], [0, 0.2, 0], [-0.12, 0.56, 0]], (t) => 0.12 + 0.26 * t * t - (t > 0.85 ? (t - 0.85) * 1.2 : 0), 6, 8, 0.36, [0, 0, 1]), 1]]) },
   quills: { row: 'pair', side: 0.5, size: 1.35, gap: 1.25, color: 'c', wave: 0.06, make: () => join([[tube([[0.12, -0.08, 0], [-0.25, 0.32, 0], [-0.95, 0.52, 0]], (t) => 0.13 * (1 - t) + 0.02, 5, 6), 1]]) },
-  bows: { row: 'top', side: 0, size: 1.6, gap: 2.6, color: 'c', wave: 0.06, make: () => { const loop = (s: number): THREE.BufferGeometry => tube([[0, 0.1, 0.02 * s], [0.03, 0.24, 0.24 * s], [0, 0.2, 0.52 * s]], (t) => 0.08 + 0.2 * Math.min(1, t * 1.5) - (t > 0.85 ? 0.7 * (t - 0.85) : 0), 5, 7, 0.5); return join([[loop(1), 1], [loop(-1), 1], [ball(0.14).translate(0, 0.16, 0), 0.62]]); } },
+  bows: { row: 'top', side: 0, size: 1.6, gap: 2.6, color: 'c', wave: 0.06, make: () => {
+    const loop = (s: number): THREE.BufferGeometry => tube([[0, 0.14, 0.02 * s], [0, 0.2, 0.28 * s], [0, 0.18, 0.56 * s]], (t) => 0.07 + 0.3 * t - (t > 0.9 ? (t - 0.9) * 1.6 : 0), 5, 8, 0.3);
+    const end = (s: number): THREE.BufferGeometry => tube([[0, 0.12, 0.03 * s], [-0.26, 0.12, 0.13 * s], [-0.56, 0.06, 0.2 * s]], (t) => 0.06 + 0.07 * t, 4, 6, 0.3);
+    return join([[loop(1), 1], [loop(-1), 1], [end(1), 0.78], [end(-1), 0.78], [ball(0.13).translate(0, 0.18, 0), 0.6]]);
+  } },
   icicles: { row: 'pair', side: 0.75, size: 1.6, gap: 1.35, color: 'c', make: () => join([[new THREE.ConeGeometry(0.17, 0.74, 5).translate(0, 0.26, 0).rotateZ(0.55), 1], [new THREE.ConeGeometry(0.11, 0.44, 5).translate(0, 0.16, 0).rotateZ(-0.1).translate(0.24, 0, 0), 0.8]]) },
   gossamer: { row: 'pair', side: 0.6, size: 1.5, gap: 2, color: 'c', flap: 0.45, clear: 0.72, make: () => join([[tube([[0.1, -0.05, 0], [-0.15, 0.32, 0], [-0.62, 0.6, 0]], leafCurve(0.3, 0.66), 7, 8, 0.12), 1], [tube([[0, -0.05, 0], [-0.35, 0.16, 0], [-0.75, 0.22, 0]], leafCurve(0.2, 0.62), 6, 7, 0.14), 0.75]]) },
 };

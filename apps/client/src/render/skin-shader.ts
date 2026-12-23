@@ -75,7 +75,7 @@ vec3 skinColor(vec2 p) {
   skinEmit = vE.rgb * vE.w * m.z * m.y; // only the third color shines
   skinRough = clamp(vC.w + m.w * 0.35, 0.05, 1.0);
   skinMetal = vD.w;
-  float close = smoothstep(0.09, 0.03, gW);
+  float close = (1.0 - smoothstep(0.03, 0.09, gW));
   if (vC.w > 0.8) { float n = h21(floor(vec2(p.x * 16.0, p.y * 46.0))); col *= 1.0 + (n - 0.55) * 0.16 * close; }
   else if (vD.w > 0.5) { float n = h21(floor(vec2(p.x * 1.3, p.y * 80.0))); col *= 1.0 + (n - 0.5) * 0.14 * close; skinRough += (n - 0.5) * 0.2 * close; }
   return col;

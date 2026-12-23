@@ -45,19 +45,19 @@ export class Fx {
         float heart(vec2 p) { p.y += 0.25; p.x = abs(p.x); return length(p - vec2(0.33, 0.35)) - 0.42 < 0.0 || (p.x + abs(p.y - 0.05) * 0.95 < 0.62 && p.y < 0.35 && p.y > -0.6 + p.x) ? 1.0 : 0.0; }
         void main() {
           vec2 p = vUv; float d = length(p), a = 0.0; vec3 c = vC.rgb;
-          if (vS == 0.0) { a = smoothstep(0.92, 0.8, d); c += 0.35 * smoothstep(0.5, 0.0, length(p - vec2(-0.3, 0.35))); }
-          else if (vS == 1.0) { float g = abs(atan(p.y, p.x)); float n = cos(floor(0.5 + g / 1.2566) * 1.2566 - g) * d; a = smoothstep(0.52, 0.46, n); }
+          if (vS == 0.0) { a = (1.0 - smoothstep(0.8, 0.92, d)); c += 0.35 * (1.0 - smoothstep(0.0, 0.5, length(p - vec2(-0.3, 0.35)))); }
+          else if (vS == 1.0) { float g = abs(atan(p.y, p.x)); float n = cos(floor(0.5 + g / 1.2566) * 1.2566 - g) * d; a = 1.0 - smoothstep(0.46, 0.52, n); }
           else if (vS == 2.0) { a = step(abs(p.x) * 1.9 + abs(p.y) * 0.95, 0.9); c *= p.x > 0.0 ? 1.0 : 1.25; }
-          else if (vS == 3.0) { a = smoothstep(1.0, 0.25, d) * 0.55 * (1.0 - vK); }
-          else if (vS == 4.0) { a = smoothstep(0.98, 0.93, d) * smoothstep(mix(0.45, 0.88, vK), mix(0.55, 0.94, vK), d) * (1.0 - vK); }
+          else if (vS == 3.0) { a = (1.0 - smoothstep(0.25, 1.0, d)) * 0.55 * (1.0 - vK); }
+          else if (vS == 4.0) { a = (1.0 - smoothstep(0.93, 0.98, d)) * smoothstep(mix(0.45, 0.88, vK), mix(0.55, 0.94, vK), d) * (1.0 - vK); }
           else if (vS == 5.0) { a = step(length(vec2(p.x, abs(p.y) + 0.55)), 1.0); c *= abs(p.y) < 0.06 ? 0.8 : 1.0; }
-          else if (vS == 6.0) { vec2 q = vec2(p.x * (1.0 + max(0.0, p.y) * 1.4), p.y); a = smoothstep(0.75, 0.66, length(q + vec2(0.0, 0.2))); c += 0.3 * step(length(q - vec2(-0.2, -0.1)), 0.16); }
-          else if (vS == 7.0) { a = clamp(0.055 / (abs(p.x * p.y) + 0.03) - 0.25, 0.0, 1.0) * smoothstep(1.0, 0.4, d); c = mix(c, vec3(1.0), 0.45); }
+          else if (vS == 6.0) { vec2 q = vec2(p.x * (1.0 + max(0.0, p.y) * 1.4), p.y); a = 1.0 - smoothstep(0.66, 0.75, length(q + vec2(0.0, 0.2))); c += 0.3 * step(length(q - vec2(-0.2, -0.1)), 0.16); }
+          else if (vS == 7.0) { a = clamp(0.055 / (abs(p.x * p.y) + 0.03) - 0.25, 0.0, 1.0) * (1.0 - smoothstep(0.4, 1.0, d)); c = mix(c, vec3(1.0), 0.45); }
           else if (vS == 8.0) { a = step(max(abs(p.x), abs(p.y)), 0.62); }
           else if (vS == 9.0) { a = heart(p); }
           else if (vS == 10.0) { a = max(step(length((p - vec2(-0.3, -0.55)) * vec2(0.9, 1.2)), 0.33), step(abs(p.x - 0.0), 0.08) * step(abs(p.y - 0.1), 0.65)); a = max(a, step(abs(p.y - 0.6 + p.x * 0.5), 0.16) * step(abs(p.x - 0.25), 0.3)); }
-          else { float g = atan(p.y, p.x); a = smoothstep(0.1, 0.05, abs(sin(g * 3.0)) * d) * step(d, 0.95); a = max(a, step(d, 0.2)); }
-          a *= smoothstep(1.0, 0.75, vK); if (a < 0.02) discard;
+          else { float g = atan(p.y, p.x); a = (1.0 - smoothstep(0.05, 0.1, abs(sin(g * 3.0)) * d)) * step(d, 0.95); a = max(a, step(d, 0.2)); }
+          a *= 1.0 - smoothstep(0.75, 1.0, vK); if (a < 0.02) discard;
           gl_FragColor = vec4(c, a);
           #include <tonemapping_fragment>
           #include <colorspace_fragment>

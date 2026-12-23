@@ -86,3 +86,7 @@ button { font: inherit; color: inherit; border: 0; background: none; padding: 0;
 @media (max-height: 460px) { .hud-list li:nth-child(n+4) { display: none; } .hud-map { width: 84px; height: 84px; } .hud-dash { width: 78px; height: 78px; bottom: calc(14px + var(--sab)); } .hud-riddle { top: calc(64px + var(--sat)); } }
 .reduce * { animation-duration: .01ms !important; transition-duration: .01ms !important; }
 .high-contrast .tag span { background: var(--ink); padding: 0 4px; border-radius: 4px; } .high-contrast .hud-list { background: var(--paper); } .high-contrast .hud-target, .high-contrast .hud-bossbar { background: #000; }
+.hud-gem { position: absolute; top: calc(max(12px, env(safe-area-inset-top)) + 64px); left: 50%; translate: -50% 0; display: flex; gap: 6px; align-items: center; padding: 5px 14px 5px 9px; background: var(--cream, #fff4dc); border: 3px solid var(--ink, #2b1d14); border-radius: 14px; font: 400 22px/1 var(--display); opacity: 0; transition: opacity .15s; } .hud-gem.hit { opacity: 1; animation: gem-hit .35s; }
+.hud-gemfly { position: absolute; left: 50%; top: 50%; margin: -27px; animation: gem-fly .95s cubic-bezier(.5, -.3, .7, 1) both; }
+@keyframes gem-fly { 0% { transform: scale(.2) rotate(-60deg); } 35% { transform: translate(40px, 30px) scale(1.5) rotate(20deg); opacity: 1; } 98% { transform: translate(-24px, calc(-50vh + 92px)) scale(.55) rotate(0); opacity: 1; } 100% { opacity: 0; } }
+@keyframes gem-hit { 40% { transform: scale(1.3, .8); } }

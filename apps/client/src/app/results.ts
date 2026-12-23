@@ -1,4 +1,4 @@
-import { ANSWER_ICONS, ECONOMY, GAME_TITLE, type RiddleDef } from '@snake/content';
+import { ACHIEVEMENTS, ANSWER_ICONS, ECONOMY, GAME_TITLE, type RiddleDef } from '@snake/content';
 import { bossOf, shortNumber } from './facts.ts';
 import { bossArt } from '../ui/art.ts';
 import { h } from '../ui/dom.ts';
@@ -61,10 +61,11 @@ export function results(app: App, i: ResultsInput): HTMLElement {
   const riddle = i.wrongRiddle ? h('div.riddle', null, h('small', null, i.wrongRiddle.text), (() => { const a = ANSWER_ICONS.find((x) => x.id === i.wrongRiddle!.answers[0])!; return h('b', null, h('i', { html: `<svg viewBox="0 0 48 48">${a.svg}</svg>` }), `It was: ${a.word}`); })()) : null;
   const stats = h('div.stats', null, ([[shortNumber(o.peak * r.scale), 'Best size'], [String(o.kills), 'Devoured'], [String(o.coils), 'Coils'], [`${Math.round(o.crownSeconds)} s`, 'As King']] as const).map(([v, t]) => h('div', null, h('b', null, v), h('small', null, t))));
   const rematch = i.rematchAt !== null ? btn(app, 'Rematch', () => { if (p.gems < ECONOMY.rematchGems) { app.sfx('deny'); app.toast('Not enough gems', 'gem', `A rematch costs ${ECONOMY.rematchGems}.`); return; } p.gems -= ECONOMY.rematchGems; app.changed(); app.play({ world: r.world, rematchAt: i.rematchAt! }); }, { icon: 'gem', tone: 'gem', off: p.gems < ECONOMY.rematchGems, sub: `${ECONOMY.rematchGems} gems, same boss, same size` }) : null;
+  const medals = r.newAchievements.map((id) => ACHIEVEMENTS.find((a) => a.id === id)!).map((a) => h('div.reward.medal', null, icon('medal', 34), h('span', null, h('b', null, a.name), h('small', null, a.line))));
   const pack = affordablePack(p);
   const el = h('section.results', { class: o.win ? 'won' : 'lost' }, h('div.paper', null,
     h('div.headrow', null, h('div', null, h('h1', null, r.ending ? 'You reached the end' : head), h('p', null, r.ending ? `World 1,000,000,000 is yours. Every world of ${GAME_TITLE} lies behind you.` : sub)), purse(app, ['coins', 'gems', 'cakes'])),
-    h('div.scroll', null, close, h('div.ticket', null, sum, eq), cakes, h('div.rewards', null, world, gems, cake, grit), riddle, stats, h('small.label', null, 'Who was there'), peopleRow(app, i.people, o.reason === 'devoured' ? o.by : -1)),
+    h('div.scroll', null, close, h('div.ticket', null, sum, eq), cakes, h('div.rewards', null, world, gems, cake, grit, medals), riddle, stats, h('small.label', null, 'Who was there'), peopleRow(app, i.people, o.reason === 'devoured' ? o.by : -1)),
     h('footer', null, h('div.row', null, btn(app, 'Map', () => { if (r.ending) void import('./ending.ts').then((m) => app.show(m.ending)); else app.goHome(); }, { icon: 'home' }), btn(app, 'Upgrades', () => { void import('./packs.ts').then((m) => { i.settled ??= { cakes: used }; app.open(m.packs); }); }, { icon: 'pack', dot: pack !== null }), rematch),
       btn(app, r.ending ? 'See the ending' : 'Play again', () => { if (r.ending) void import('./ending.ts').then((m) => app.show(m.ending)); else app.play({}); }, { tone: 'go', size: 'big', sub: o.win && !r.ending ? `World ${full(p.picked)}` : '' }))));
   if (r.gems && !i.settled) later(500, () => { const b = gems!.getBoundingClientRect(); fly(app, 'gem', { x: b.left + 20, y: b.top + 20 }, el.querySelector('[data-purse=gems]'), r.gems); });

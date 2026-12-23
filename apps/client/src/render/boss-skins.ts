@@ -36,7 +36,7 @@ vec3 bossColor(int id, vec2 p, float t) {
   } else if (id == 201) {                                       // cut glass around a glowing cord
     vec3 fx = dFdx(vViewPosition), fy = dFdy(vViewPosition); vec3 n = cross(fx, fy); float nv = abs(dot(n / max(length(n), 1e-9), normalize(vViewPosition)));
     float edge = pow(1.0 - nv, 1.6), cut = bH(floor(vec2(u * 1.05, v * 6.0 + 0.5)) + 3.0);
-    col = mix(a, b, smoothstep(0.95, 0.35, nv)); col = mix(col, c, clamp(edge * 1.1, 0.0, 0.85));
+    col = mix(a, b, (1.0 - smoothstep(0.35, 0.95, nv))); col = mix(col, c, clamp(edge * 1.1, 0.0, 0.85));
     col += (cut - 0.5) * 0.16 * b;
     float cord = smoothstep(0.72, 0.99, nv), beat = 0.55 + 0.45 * sin(u * 1.25 + t * 3.2), ribs = smoothstep(0.32, 0.5, abs(fract(u * 0.7) - 0.5));
     skinEmit = g * cord * (0.25 + 0.75 * ribs) * beat * (0.45 + heat * 0.45) + mix(b, c, edge) * edge * 0.42;
@@ -61,7 +61,7 @@ vec3 bossColor(int id, vec2 p, float t) {
     skinEmit += g * gap * max(heat - 0.6, 0.0) * 0.7;
   } else if (id == 204) {                                       // weather front: slate back, cloud flanks, a wandering spark
     float puff = 0.5 + 0.11 * abs(sin(u * 1.5)) + 0.05 * abs(sin(u * 3.3 + 1.0));
-    col = mix(a, a * 0.72, smoothstep(0.3, 0.0, av)); vec2 q = vec2(u * 0.55 + sin(v * 9.0) * 0.12, v * 7.0);
+    col = mix(a, a * 0.72, (1.0 - smoothstep(0.0, 0.3, av))); vec2 q = vec2(u * 0.55 + sin(v * 9.0) * 0.12, v * 7.0);
     col = mix(col, mix(a, c, 0.35), bAA(0.1 - abs(fract(q.y) - 0.5)) * step(0.45, bH(vec2(floor(q.y), floor(q.x)))) * bAA(0.42 - abs(fract(q.x) - 0.5)));
     col = mix(col, b, bAA(av - puff + 0.07)); col = mix(col, c, bAA(av - puff));
     float zig = (abs(fract(u * 0.55) - 0.5) * 4.0 - 1.0) * 0.085, line = bAA(0.03 - abs(v - zig)), run = 0.35 + 0.65 * smoothstep(0.1, 1.0, sin(u * 0.7 + t * 3.0));
@@ -75,8 +75,8 @@ vec3 bossColor(int id, vec2 p, float t) {
     }
     float w = sqrt(d2) - sqrt(d1) + smoothstep(0.1, 0.25, fwidth(p.y) * 4.0), crack = 0.055 + 0.075 * heat, pulse = 0.72 + 0.28 * sin(u * 0.9 + t * 2.4);
     col = mix(a, b, bH(who + 5.0)); col *= 0.7 + 0.45 * smoothstep(crack, crack + 0.28, w);
-    float hot = bAA(crack - w), core = smoothstep(crack, 0.0, w);
-    col = mix(col, g * 0.3, hot); skinEmit = mix(g, c, core * 0.55) * hot * pulse * (0.62 + 0.32 * heat) + g * 0.1 * heat * smoothstep(crack + 0.2, crack, w);
+    float hot = bAA(crack - w), core = (1.0 - smoothstep(0.0, crack, w));
+    col = mix(col, g * 0.3, hot); skinEmit = mix(g, c, core * 0.55) * hot * pulse * (0.62 + 0.32 * heat) + g * 0.1 * heat * (1.0 - smoothstep(crack, crack + 0.2, w));
     skinRough = mix(0.72, 0.4, hot);
   }
   if (ghost) {

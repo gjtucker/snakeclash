@@ -10,6 +10,7 @@ import { MAX_ROWS, SnakeRenderer } from './snakes.ts';
 import { BladeRenderer, type BladeItem } from './blades.ts';
 import { TrailRenderer, trailState } from './trails.ts';
 import { packSkin } from './skins.ts';
+import { ENTER_SECONDS, entranceFx, entranceProp, moveProp } from './show.ts';
 import { HazardRenderer } from './hazards.ts';
 import { BossView } from './boss-view.ts';
 import { makeCrown, makeGolden } from './treasures.ts';
@@ -33,7 +34,7 @@ export class GameView {
   private biome: BiomeScene | null = null; private food: FoodRenderer | null = null;
   readonly hazards: HazardRenderer; readonly bosses: BossView;
   private readonly sun = new THREE.DirectionalLight(0xffffff, 3); private readonly hemi = new THREE.HemisphereLight(0xffffff, 0xffffff, 1);
-  private readonly crown: THREE.Object3D; private readonly golden: THREE.Object3D;
+  private crown: THREE.Object3D; private readonly crowns = new Map<string, THREE.Object3D>(); private prop: THREE.Object3D | null = null; private readonly golden: THREE.Object3D;
   private crownDrop = 0; private crownOwner = -1;
   private cx = 0; private cy = 0; private dist = 30; private ready = false; private w = 1; private h = 1;
   private readonly foodSeen: Vec = { x: 0, y: 0 };
@@ -54,7 +55,7 @@ export class GameView {
     this.hazards = new HazardRenderer(this.quality.shadow > 0); this.scene.add(this.hazards.group);
     this.bosses = new BossView(this.snakes, this.fx, this.quality); this.scene.add(this.bosses.group);
     this.blades = new BladeRenderer(this.snakes, this.quality.shadow > 0); this.scene.add(this.blades.group); this.trails = new TrailRenderer(this.fx);
-    this.crown = makeCrown(); this.golden = makeGolden(); this.scene.add(this.crown, this.golden);
+    this.crown = makeCrown(); this.crowns.set('classic', this.crown); this.golden = makeGolden(); this.scene.add(this.crown, this.golden);
   }
   resize(w: number, h: number): void {
     this.w = w; this.h = h;
@@ -64,7 +65,8 @@ export class GameView {
   load(round: Viewable, seed: number): void {
     this.round = round; this.seed = seed;
     if (this.biome) { this.scene.remove(this.biome.group); this.biome.dispose(); }
-    if (this.food) this.scene.remove(this.food.group);
+    if (this.food) { this.scene.remove(this.food.group); this.food.dispose(); }
+    this.snakes.act.on = false; this.dropProp();
     this.biome = buildBiome(BIOMES[round.biomeIndex]!.id, biomeVisit(round.world), this.quality, seed, round.zones); this.scene.add(this.biome.group);
     const l = this.biome.look;
     this.food = new FoodRenderer(round.food.cap, l); this.scene.add(this.food.group);
@@ -136,12 +138,25 @@ export class GameView {
     this.food!.update(r.food, alpha, this.time, cx, cy, range + 3);
     this.biome!.update(this.time, dt, r.edge, r.zones, hx, hy, r.snakes, cx, cy, range);
     this.bosses.update(r, this.time, dt); this.hazards.update(r, this.time, dt, alpha);
-    this.updateTreasures(r, dt);
+    this.updateTreasures(r, dt); this.playAct(dt);
     this.fx.update(this.time);
     this.renderer.info.reset();
     this.renderer.render(this.scene, this.camera);
   }
 
+  /** Starts the entrance or victory pose a skin comes with. Nothing happens for skins without one. */
+  perform(kind: 'enter' | 'pose', slot: number): void {
+    const s = this.round?.snakes[slot], def = s && packSkin(s.skin).def, id = kind === 'enter' ? def?.entrance : def?.pose ?? 'bow'; if (!s || !def || !id || (this.reduced && kind === 'enter')) return;
+    const a = this.snakes.act; a.on = true; a.kind = kind; a.slot = slot; a.id = id; a.t = 0; a.heading = s.heading; this.dropProp();
+    if (kind === 'enter') { const c = [def.palette.a, def.palette.b, def.palette.c]; this.prop = entranceProp(id, c); if (this.prop) this.scene.add(this.prop); if (id !== 'comet' && id !== 'parachute') entranceFx(this.fx, id, s.x, s.y, c); }
+  }
+  private dropProp(): void { if (!this.prop) return; this.scene.remove(this.prop); const m = this.prop as THREE.Mesh; m.geometry.dispose(); (m.material as THREE.Material).dispose(); this.prop = null; }
+  private playAct(dt: number): void {
+    const a = this.snakes.act; if (!a.on) return; const s = this.round!.snakes[a.slot]!, was = a.t; a.t += dt; if (a.kind !== 'enter') return;
+    const land = a.id === 'comet' ? 0.88 : 1.35; if (was < land && a.t >= land && (a.id === 'comet' || a.id === 'parachute')) { const p = packSkin(s.skin).def.palette; entranceFx(this.fx, a.id, s.x, s.y, [p.a, p.b, p.c]); if (a.id === 'comet') this.addShake(0.7); }
+    if (this.prop) moveProp(a.id, this.prop, a.t, a.id === 'parachute' ? this.snakes.headX[a.slot]! : s.x, this.snakes.headY[a.slot]!, a.id === 'parachute' ? this.snakes.headZ[a.slot]! : s.y, s.heading, s.radius);
+    if (a.t > ENTER_SECONDS + 0.5) { a.on = false; this.dropProp(); }
+  }
   /** Trails and blades of every snake in view: what `dress` says, else what the skin comes with. */
   private wear(r: Viewable, dt: number): void {
     let n = 0; const t = this.tail;
@@ -161,8 +176,8 @@ export class GameView {
     if (k !== this.crownOwner) { this.crownOwner = k; this.crownDrop = 1; }
     this.crownDrop = Math.max(0, this.crownDrop - dt * 1.6);
     const s = k >= 0 ? r.snakes[k]! : null, on = !!s && s.alive && this.snakes.shown[k] === 1 && (r.phase === 'arena' || r.phase === 'countdown');
-    this.crown.visible = on;
-    if (!on) return;
+    this.crown.visible = false; if (!on) return;
+    const style = packSkin(s.skin).def.crown ?? 'classic'; let cr = this.crowns.get(style); if (!cr) { cr = makeCrown(style); this.crowns.set(style, cr); this.scene.add(cr); } this.crown = cr; cr.visible = true;
     const t = 1 - this.crownDrop, fall = this.reduced ? 0 : t < 0.55 ? (1 - (t / 0.55) ** 2) * 7 : Math.abs(Math.sin((t - 0.55) * 14)) * 1.2 * (1 - t), R = s.radius, a = this.snakes.headA[k]!;
     this.crown.position.set(this.snakes.headX[k]! - Math.cos(a) * R * 0.55, this.snakes.headY[k]! + R * 0.98 + fall, this.snakes.headZ[k]! - Math.sin(a) * R * 0.55);
     this.crown.scale.setScalar(R * 0.92); this.crown.rotation.set(0, -a, 0.12 + Math.sin(this.time * 9) * 0.03, 'YZX');

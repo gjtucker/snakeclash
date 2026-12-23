@@ -12,3 +12,24 @@
 | 8 | Any head contact devours the boss once it is smaller than you | Generous and clear: "now eat it" |
 | 9 | Fonts Bagel Fat One and Figtree (OFL), bundled | Distinctive, readable, not a default |
 | 10 | Bodies are one instanced tube mesh, bent in the vertex shader from a spine texture | Smooth lacquered bodies for every snake in a single draw call |
+
+## Boss fights
+- Weak points stay open until bitten or until rage, so a missed bite is not a lost turn.
+- Biting without being hit builds a clean streak: each bite counts 12% more, up to five. Average play is close to a coin flip at q 0.65 and strong play can win from q 0.5.
+- A closed coil around the boss's head stuns it and opens every weak point. It has a long cooldown.
+- The first boss is gentler than the rest.
+- Lava pools are wider than the boss's own body, otherwise nobody would ever see them.
+
+## Growth and economy
+- Two bots per solo round grow with the boss; the rest grow much slower. Without rivals, high worlds had nobody left to fear.
+- Food gets leaner in high worlds (neededPower ^ -0.33). Without it, players snowballed and the last world came after 20 hours.
+- The economy simulation uses odds measured from thousands of real rounds (`tools/economy/calibrate.ts`), not guesses. After changing sim balance, run it again.
+
+## Online
+- The server cannot check a player's solo climb, so the online board shows Arena wins in place of highest world. Highest world stays on the device board.
+- The server file holds only: random id, hash of the delete secret, picked name, avatar, scores. The hash is what lets only you delete your record.
+- Cosmetics and level go to people in the same room for the inspect card and are not stored.
+
+## Presentation
+- Entrances, poses, devour effects and crowns only change drawing. The sim never knows, so nothing can be bought that helps.
+- Toasts for achievements won in a round became cards on the results page, because they covered the coins.

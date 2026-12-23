@@ -48,6 +48,11 @@ export class Hud {
     this.banner.replaceChildren(h('b', null, text), small ? h('span', null, small) : '');
     this.banner.className = 'hud-banner'; void this.banner.offsetWidth; this.banner.className = `hud-banner on ${tone}`; this.bannerTimer = seconds;
   }
+  /** The boss gem flies from the middle of the picture to a counter at the top. */
+  gem(): void {
+    const chip = h('div.hud-gem', null, icon('gem', 28), h('b', null, '+1')), fly = h('i.hud-gemfly', null, icon('gem', 54)); this.root.append(chip, fly);
+    setTimeout(() => chip.classList.add('hit'), 900); setTimeout(() => { chip.remove(); fly.remove(); }, 3200);
+  }
   tip(text: string, seconds = 4): void { setText(this.hint, text); this.hint.className = 'hud-hint on'; this.hintTimer = seconds; }
   flashVignette(k: number): void { this.vig = Math.max(this.vig, k); }
   showRiddle(r: RiddleDef, order: number[], stage: 'read' | 'pick' | 'off'): void {

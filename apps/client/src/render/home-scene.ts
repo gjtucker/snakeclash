@@ -20,6 +20,7 @@ export type HomePick = { kind: 'monument'; biome: number } | { kind: 'snake' } |
 // The map lies along x. Biomes run clover, dunes, floe along the far row and come back hollow, tidepool, ember along the near one, so neighbours on the path follow the order of play.
 const DX = 13.4, DZ = 6.9, SIZE = 6.15, TAU = Math.PI * 2;
 const AT: readonly (readonly [number, number])[] = [[-DX, -DZ], [0, -DZ], [DX, -DZ], [DX, DZ], [0, DZ], [-DX, DZ]];
+const PLOTS = AT.map(([x, z]) => [Math.sign(x) * 0.9, Math.sign(z) * 2.35] as const), PIN_AT = [3.2, 4.4, 6, 8.6] as const;
 /** The road: a rounded rectangle through all six islands. */
 const LX = 13.9, LZ = 5.3, LR = 4.7;
 const outline = (i: number, a: number): number => SIZE * (1 + 0.045 * Math.sin(a * 3 + i * 2.1) + 0.025 * Math.sin(a * 5 + i * 4.3));
@@ -132,7 +133,7 @@ export class HomeScene {
     this.islands.push({ group, mesh, mat, paint, pools: null, stage: -1, bounce: 0, paintGoal: 1 });
   }
   /** Middle of the monument, relative to its island: always on the side away from the road. */
-  private plotAt(i: number): [number, number] { return [Math.sign(AT[i]![0]) * 0.9, Math.sign(AT[i]![1]) * 2.35]; }
+  private plotAt(i: number): readonly [number, number] { return PLOTS[i]!; }
   private buildIsland(i: number, stage: number): void {
     const id = BIOMES[i]!.id, it = this.islands[i]!, k = new Kit(), rng = new Rng(91 + i * 17), d = DECOR[id], [mx, mz] = this.plotAt(i), face = this.yaw, [x0, z0] = AT[i]!;
     const taken: [number, number, number][] = [[mx, mz, stage === 3 ? 3.3 : 2.7]];
@@ -200,7 +201,7 @@ export class HomeScene {
     this.w = w; this.h = h; const cw = Math.max(80, w - insets.left - insets.right), ch = Math.max(80, h - insets.top - insets.bottom), wide = cw > ch * 0.95, cam = this.camera, pitch = wide ? 0.84 : 0.92;
     const yaw = wide ? 0 : -Math.PI / 2;
     if (yaw !== this.yaw || !this.seen) { this.yaw = yaw; for (let i = 0; i < 6; i++) if (this.stages[i]! >= 0) this.buildIsland(i, this.stages[i]!); }
-    this.wide = wide; this.sea.turned.value = wide ? 0 : 1; cam.aspect = w / h; cam.clearViewOffset();
+    this.wide = wide; this.center.set(0, 0, 0); this.sea.turned.value = wide ? 0 : 1; cam.aspect = w / h; cam.clearViewOffset();
     let lo = 20, hi = 260, x0 = 0, x1 = 0, y0 = 0, y1 = 0;
     for (let n = 0; n < 14; n++) {
       const d = (lo + hi) / 2; this.placeCamera(d, pitch, 0, 0); cam.updateProjectionMatrix(); cam.updateMatrixWorld(); x0 = y0 = 1e9; x1 = y1 = -1e9;
@@ -255,7 +256,7 @@ export class HomeScene {
       const b = it.bounce, t = 1 - b, s = b > 0 && !this.reduced ? (t < 0.25 ? 0.35 + 0.65 * Math.sin((t / 0.25) * 1.57) * 1.0 : 1 + 0.16 * Math.sin((t - 0.25) * 21) * Math.exp(-(t - 0.25) * 7)) : 1; it.mesh.scale.set(1 + (1 - s) * 0.12, s, 1 + (1 - s) * 0.12);
     }
     const [mx, mz] = this.plotAt(2); this.aurora.position.set(mx, 0, mz); const [bx, bz] = this.plotAt(4); this.beam.position.set(bx, 5.15, bz); this.beam.rotation.y = time * 0.55;
-    const [px, pz] = this.plotAt(this.here), top = [3.2, 4.4, 6, 8.6][this.stages[this.here]!]!; this.pin.position.set(AT[this.here]![0] + px, top + 0.9 + Math.sin(time * 2.6) * 0.28, AT[this.here]![1] + pz); this.pin.rotation.set(0, 0, 0); this.pin.rotateY(this.yaw + Math.sin(time * 1.3) * 0.28); this.pin.rotateX(-0.5); this.pin.scale.setScalar(this.wide ? 1.05 : 1.2);
+    const [px, pz] = this.plotAt(this.here), top = PIN_AT[this.stages[this.here]!]!; this.pin.position.set(AT[this.here]![0] + px, top + 0.9 + Math.sin(time * 2.6) * 0.28, AT[this.here]![1] + pz); this.pin.rotation.set(0, 0, 0); this.pin.rotateY(this.yaw + Math.sin(time * 1.3) * 0.28); this.pin.rotateX(-0.5); this.pin.scale.setScalar(this.wide ? 1.05 : 1.2);
     for (const d of this.drifters) {
       if (d.kind === 'cloud') {
         // On an ellipse in view space; wider towards the viewer, where the cloud's own height would push it over the coast.

@@ -101,7 +101,7 @@ export type ServerMessage =
   | OverMessage | { t: 'left' } | { t: 'error'; code: ErrorCode };
 
 /** `value` is what the list is sorted by; the rest is for the inspect card. `best` = best size, `crown` = most crown seconds in one round. */
-export interface BoardRow { name: NamePair; avatar: number[]; value: number; level: number; skin: string; best: number; crown: number; me?: boolean }
+export interface BoardRow { name: NamePair; avatar: number[]; value: number; best: number; crown: number; me?: boolean }
 export interface Leaderboard { size: BoardRow[]; crown: BoardRow[]; wins: BoardRow[] }
 
 type Bag = Record<string, unknown>;

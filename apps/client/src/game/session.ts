@@ -1,4 +1,4 @@
-import { DT, RIDDLES, ANSWER_ICONS, type RiddleDef } from '@snake/content';
+import { COIL, DT, RIDDLES, ANSWER_ICONS, type RiddleDef } from '@snake/content';
 import { Round, type RoundConfig, type Outcome, type SimEvent } from '@snake/sim';
 import type { GameAudio, MusicMood } from '../audio/index.ts';
 import type { GameView } from '../render/view.ts';
@@ -55,6 +55,16 @@ export class Session {
     }
     if (t === 'bossEnter') hud.say(r.bossDef.name, 'bad', 2.6, r.bossDef.title);
   }
+  /** Set for a player's first rounds: short tips at the moment they help. */
+  teach = false; private dashed = false;
+  private tips(): void {
+    const r = this.round, me = r.snakes[0]!; if (!this.teach || !me.alive || me.brain === 'pilot') return; if (me.dashing) this.dashed = true;
+    const touch = matchMedia('(any-pointer: coarse)').matches;
+    if (r.phase === 'countdown') this.hint('steer', touch ? 'Slide your thumb to steer' : 'Move the mouse to steer');
+    else if (r.phase === 'arena') {
+      const t = r.tick * DT; if (t > 9) this.hint('eat', 'Eat snakes smaller than you. Run from bigger ones'); if (t > 20 && !this.dashed) this.hint('dash', touch ? 'Hold the bolt to dash' : 'Hold Space or the mouse button to dash'); if (t > 38 && me.length > COIL.minLength) this.hint('coil', 'Circle around a snake to trap it');
+    } else if (r.phase === 'boss' && r.boss) { if (r.boss.state === 'warn') this.hint('warn', 'Leave the marked ground'); if (r.boss.exposed) this.hint('weak', 'Bite the glowing spots'); }
+  }
   /** One short line, once, and only if the player has not done it yet. */
   hint(id: string, text: string): void { if (!this.hinted.has(id)) { this.hinted.add(id); this.d.hud.tip(text); } }
 
@@ -72,7 +82,7 @@ export class Session {
     const alpha = this.paused || this.frozen ? 1 : Math.min(1, this.acc / DT), me = r.snakes[0]!;
     view.render(alpha, this.paused ? 0 : dt * (t.slowFor > 0 ? Math.max(0.35, t.slow) : 1));
     view.project(view.snakes.headX[0]!, 0.8, view.snakes.headZ[0]!, this.p); input.headX = this.p.x; input.headY = this.p.y;
-    hud.update(r, view, 0, dt, input.stick);
+    this.tips(); hud.update(r, view, 0, dt, input.stick);
     hud.setEclipse(r.modifier === 'eclipse' && r.phase === 'boss' ? 1 : 0, this.p.x, this.p.y);
     audio.setMusic(this.mood(), r.biomeIndex);
     audio.setDash(me.alive && me.dashing && !this.paused, Math.min(1, me.radius / 2));

@@ -74,7 +74,7 @@ void headColor(inout vec3 col) {
     float brow = vH.x * (e.x * 0.75 - 0.1);
     float lid = mix(1.25, -0.9, vG.z) - brow * 0.55, ly = e.y * 0.82 - e.x * 0.25;
     float shut = smoothstep(lid - 0.02, lid + 0.02, ly + max(0.0, brow) * 0.2);
-    float low = smoothstep(0.02, -0.02, ly + 1.12 - vH.z * 0.55);
+    float low = (1.0 - smoothstep(-0.02, 0.02, ly + 1.12 - vH.z * 0.55));
     col = mix(col, vB.rgb * 0.86, max(shut, low));
     skinRough = mix(0.14, 0.35, max(shut, low));
   } else if (part == 2) { col = vD.rgb; skinRough = vC.w; skinMetal = vD.w; }

@@ -24,14 +24,15 @@ type P = readonly [number, number];
 /** Shop pose, tail to head, in body radii: one lazy S with the face toward the camera. */
 const POSE: readonly P[] = [[3.9, -4.4], [1.2, -4.9], [-2.1, -4.3], [-3.7, -2.3], [-2.4, -0.5], [0.4, -0.35], [2.9, 0.15], [3.6, 1.9], [2.1, 3.25], [0.3, 3.55]];
 const LENGTH = 21;
-/** Closed, non-crossing loop for the moving preview. */
-const loopAt = (a: number, out: { x: number; y: number }): void => { const r = 4.7 * (1 + 0.2 * Math.sin(a * 3)); out.x = Math.cos(a) * r * 1.12; out.y = Math.sin(a) * r; };
+/** The moving preview: a shorter snake on a closed loop that never crosses itself. `wide` stretches the loop for wide stages. */
+const LIVE_LENGTH = 17.5;
+const loopAt = (a: number, wide: number, out: { x: number; y: number }): void => { const r = 3.75 * (1 + 0.17 * Math.sin(a * 3)); out.x = Math.cos(a) * r * wide; out.y = Math.sin(a) * r; };
 
 /** One WebGL context for every preview and shop tile on the page: they are drawn here and copied out as pictures. */
 class Studio {
   readonly renderer: THREE.WebGLRenderer;
   private readonly scene = new THREE.Scene(); private readonly camera = new THREE.PerspectiveCamera(24, 1, 1, 120);
-  private readonly snakes: SnakeRenderer; private readonly blades: BladeRenderer; private readonly fx: Fx; private readonly trails: TrailRenderer;
+  private readonly snakes: SnakeRenderer; private readonly blades: BladeRenderer;
   private readonly catcher: THREE.Mesh; private readonly mat: THREE.Mesh; private readonly paint: THREE.MeshStandardMaterial;
   private readonly gen = [0]; private readonly item: BladeItem = { slot: 0, blade: '', length: LENGTH, radius: 1, palette: skinById('pip').palette };
   private readonly items = [this.item]; private readonly tail = { x: 0, y: 0 };
@@ -49,8 +50,8 @@ class Studio {
     const flat = new THREE.PlaneGeometry(80, 80).rotateX(-Math.PI / 2);
     this.catcher = new THREE.Mesh(flat, new THREE.ShadowMaterial({ color: 0x3a2413, opacity: 0.3 })); this.catcher.receiveShadow = true;
     this.paint = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.95, envMapIntensity: 0.3 }); this.mat = new THREE.Mesh(flat, this.paint); this.mat.receiveShadow = true;
-    this.snakes = new SnakeRenderer({ ...quality, shadow: 1024, rings: Math.max(72, quality.rings) }); this.blades = new BladeRenderer(this.snakes); this.fx = new Fx(1); this.trails = new TrailRenderer(this.fx);
-    this.scene.add(this.catcher, this.mat, this.snakes.group, this.blades.group, this.fx.mesh);
+    this.snakes = new SnakeRenderer({ ...quality, shadow: 1024, rings: Math.max(72, quality.rings) }); this.blades = new BladeRenderer(this.snakes);
+    this.scene.add(this.catcher, this.mat, this.snakes.group, this.blades.group);
   }
   /** Draws one snake and leaves the picture in `renderer.domElement`. False when the context is gone. */
   draw(s: Snake, face: Snapshot, w: number, h: number, o: StillOptions, dt: number, time: number): boolean {
@@ -64,25 +65,27 @@ class Studio {
     face.wave = f.wave;
     const blade = o.blade === undefined ? def.blade : o.blade, trail = o.trail === undefined ? def.trail : o.trail;
     this.item.blade = blade ?? ''; this.item.length = s.length; this.item.radius = s.radius; this.item.palette = def.palette; this.blades.update(this.items, blade ? 1 : 0, time);
-    this.fx.mesh.visible = !!trail && dt > 0;
-    if (trail && dt > 0) { s.at(s.length, this.tail); const t = this.tail, x = t.x, z = t.y; s.at(s.length - 0.6, this.tail); this.trails.emit(trail, x, z, Math.atan2(t.y - z, t.x - x), s.radius, true, false, dt, face.trail); }
-    this.fx.update(time);
+    const wake = trail && dt > 0 ? (face.wake ??= makeWake()) : null;
+    if (wake && trail) { s.at(s.length, this.tail); const t = this.tail, x = t.x, z = t.y; s.at(s.length - 0.6, this.tail); wake.trails.emit(trail, x, z, Math.atan2(t.y - z, t.x - x), s.radius, true, false, dt, face.trail); wake.fx.update(time); this.scene.add(wake.fx.mesh); }
     const aspect = w / h, cam = this.camera; cam.aspect = aspect;
     if (o.framing === 'head') { const x = this.snakes.headX[0]!, z = this.snakes.headZ[0]!; cam.position.set(x, 13.5, z + 9); cam.lookAt(x, 0.9, z - 0.1); }
-    else { const d = Math.max(1, 1.02 / aspect), y = 21.8 * d, z = 14.9 * d; cam.position.set(0, y, z); cam.lookAt(0, 0.4, -0.2); }
-    cam.updateProjectionMatrix(); this.renderer.render(this.scene, cam);
+    else { const d = Math.max(1, 1.02 / aspect) * (dt > 0 ? 1.1 : 1), y = 21.8 * d, z = 14.9 * d; cam.position.set(0, y, z); cam.lookAt(0, 0.4, -0.2); }
+    cam.updateProjectionMatrix(); this.renderer.render(this.scene, cam); if (wake) this.scene.remove(wake.fx.mesh);
     return true;
   }
 }
-interface Snapshot { gen: number; wave: number; blink: number; tongue: number; lookX: number; trail: { acc: number; n: number } }
+interface Snapshot { gen: number; wave: number; blink: number; tongue: number; lookX: number; trail: { acc: number; n: number }; wake?: Wake }
+/** Every live preview keeps its own particles, so they never turn up in another picture. */
+interface Wake { fx: Fx; trails: TrailRenderer }
+const makeWake = (): Wake => { const fx = new Fx(1); return { fx, trails: new TrailRenderer(fx) }; };
 let studio: Studio | null = null, gens = 1;
 const shared = (): Studio => (studio ??= new Studio('high'));
 
-function newSnake(): Snake { const s = new Snake(); s.id = 0; s.radius = 1; s.length = s.targetLength = LENGTH; s.presence = 1; s.alive = true; return s; }
+function newSnake(length: number): Snake { const s = new Snake(); s.id = 0; s.radius = 1; s.length = s.targetLength = length; s.presence = 1; s.alive = true; return s; }
 let posed: Snake | null = null; const face: Snapshot = { gen: 0, wave: 2.2, blink: 2, tongue: 2, lookX: 0.1, trail: trailState() };
 function shopPose(): Snake {
   if (posed) return posed;
-  const s = newSnake(), curve = new THREE.CatmullRomCurve3(POSE.map(([x, y]) => new THREE.Vector3(x, 0, y))), v = new THREE.Vector3();
+  const s = newSnake(LENGTH), curve = new THREE.CatmullRomCurve3(POSE.map(([x, y]) => new THREE.Vector3(x, 0, y))), v = new THREE.Vector3();
   curve.getPointAt(0, v); const t = curve.getTangentAt(0); s.place(v.x, v.z, Math.atan2(t.z, t.x));
   for (let i = 1; i <= 400; i++) { curve.getPointAt(i / 400, v); s.moveTo(v.x, v.z); }
   curve.getTangentAt(1, t); s.heading = Math.atan2(t.z, t.x) - 0.55; s.moved = 0;
@@ -98,19 +101,25 @@ export function renderSkinThumb(target: HTMLCanvasElement, id: string, o: StillO
 /** A live preview: the snake slithers round a loop, with its trail and blade. Any number of them share one WebGL context. */
 export class SkinPreview {
   readonly canvas: HTMLCanvasElement;
-  private readonly g: CanvasRenderingContext2D; private readonly s = newSnake(); private readonly o: PreviewOptions; private readonly ratio: number;
+  private readonly g: CanvasRenderingContext2D; private readonly s = newSnake(LIVE_LENGTH); private readonly o: PreviewOptions; private readonly ratio: number;
   private readonly face: Snapshot = { gen: ++gens, wave: 0, blink: 1.5, tongue: 1, lookX: 0, trail: trailState() };
-  private raf = 0; private last = 0; private a = 0; private time = 0; private readonly p = { x: 0, y: 0 };
+  private raf = 0; private last = 0; private a = 0; private time = 0; private wide = 1.1; private readonly p = { x: 0, y: 0 };
   constructor(o: PreviewOptions = {}) {
     this.o = { ...o }; this.canvas = o.canvas ?? document.createElement('canvas'); this.ratio = o.pixelRatio ?? Math.min(2, window.devicePixelRatio || 1);
     this.g = this.canvas.getContext('2d')!; this.s.skin = 'pip'; this.resize(o.width ?? 320, o.height ?? 320);
-    loopAt(0, this.p); this.s.place(this.p.x, this.p.y, Math.PI / 2); this.a = -Math.PI * 2; while (this.a < 0) this.walk(0.02);
   }
-  resize(width: number, height: number): void { this.canvas.width = Math.round(width * this.ratio); this.canvas.height = Math.round(height * this.ratio); }
+  /** CSS pixels. Wide stages get a wider lap. */
+  resize(width: number, height: number): void {
+    const c = this.canvas, w = Math.round(width * this.ratio), h = Math.round(height * this.ratio); if (c.width !== w || c.height !== h) { c.width = w; c.height = h; }
+    this.wide = Math.max(1.1, Math.min(1.75, (width / Math.max(1, height)) * 0.95));
+    const goal = this.a; this.a = goal - Math.PI * 2; loopAt(this.a, this.wide, this.p); this.s.place(this.p.x, this.p.y, 0); while (this.a < goal) this.walk(0.02);
+    const x = this.s.x, y = this.s.y; this.walk(0.01); this.s.heading = Math.atan2(this.s.y - y, this.s.x - x);
+  }
   setSkin(id: string, dress: Dress = {}): void { this.s.skin = id; this.o.trail = dress.trail; this.o.blade = dress.blade; }
   /** Draws the current moment once; use it instead of start() for reduced motion. */
   still(): boolean { return renderSkinThumb(this.canvas, this.s.skin, this.o); }
-  start(): void { if (this.raf) return; this.last = performance.now(); const tick = (t: number): void => { this.raf = requestAnimationFrame(tick); const dt = Math.min(0.05, (t - this.last) / 1000); this.last = t; this.frame(dt); }; this.raf = requestAnimationFrame(tick); }
+  start(): void {
+    if (this.raf) return; this.last = performance.now(); const tick = (t: number): void => { this.raf = requestAnimationFrame(tick); const dt = Math.min(0.05, (t - this.last) / 1000); this.last = t; this.frame(dt); }; this.raf = requestAnimationFrame(tick); }
   stop(): void { cancelAnimationFrame(this.raf); this.raf = 0; }
   get running(): boolean { return this.raf !== 0; }
   /** One animation step; start() calls this by itself. */
@@ -121,6 +130,6 @@ export class SkinPreview {
     const st = shared(), c = this.canvas; if (c.width < 1 || c.height < 1 || !st.draw(this.s, f, c.width, c.height, this.o, dt, this.time)) return;
     this.g.clearRect(0, 0, c.width, c.height); this.g.drawImage(st.renderer.domElement, 0, 0);
   }
-  private walk(da: number): void { const n = Math.max(1, Math.ceil(da / 0.02)); for (let i = 0; i < n; i++) { this.a += da / n; loopAt(this.a, this.p); this.s.moveTo(this.p.x, this.p.y); } }
-  dispose(): void { this.stop(); }
+  private walk(da: number): void { const n = Math.max(1, Math.ceil(da / 0.02)); for (let i = 0; i < n; i++) { this.a += da / n; loopAt(this.a, this.wide, this.p); this.s.moveTo(this.p.x, this.p.y); } }
+  dispose(): void { this.stop(); const w = this.face.wake; if (w) { w.fx.mesh.geometry.dispose(); (w.fx.mesh.material as THREE.Material).dispose(); this.face.wake = undefined; } }
 }
