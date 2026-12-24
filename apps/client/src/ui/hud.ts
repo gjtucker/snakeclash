@@ -49,9 +49,9 @@ export class Hud {
   get riddling(): boolean { return this.root.classList.contains('riddling'); }
   /** where the riddle panel ends, measured once when it changes */
   private riddleFoot = 0; private peeking = false;
-  say(text: string, tone: 'gold' | 'bad' | 'good' | 'plain' = 'plain', seconds = 1.8, small = '', low = false): void {
+  say(text: string, tone: 'gold' | 'bad' | 'good' | 'plain' = 'plain', seconds = 1.8, small = '', place: '' | 'low' | 'mid' = ''): void {
     this.banner.replaceChildren(h('b', null, text), small ? h('span', null, small) : '');
-    this.banner.className = 'hud-banner'; void this.banner.offsetWidth; this.banner.className = `hud-banner on ${tone}${low ? ' low' : ''}`; this.bannerTimer = seconds;
+    this.banner.className = 'hud-banner'; void this.banner.offsetWidth; this.banner.className = `hud-banner on ${tone}${place && ' ' + place}`; this.bannerTimer = seconds;
   }
   /** The boss gem flies from the middle of the picture to a counter at the top. */
   gem(): void {

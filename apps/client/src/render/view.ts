@@ -58,7 +58,7 @@ export class GameView {
     this.crown = makeCrown(); this.crowns.set('classic', this.crown); this.golden = makeGolden(); this.scene.add(this.crown, this.golden);
   }
   resize(w: number, h: number): void {
-    this.w = w; this.h = h; this.stale = false;
+    this.w = w; this.h = h; this.stale = false; if (this.drop) { this.drop = 0; this.camera.clearViewOffset(); }
     this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, this.quality.pixelRatio) * this.resolution);
     this.renderer.setSize(w, h, false); this.camera.aspect = w / h; this.camera.updateProjectionMatrix();
   }
@@ -83,7 +83,7 @@ export class GameView {
   /** Extra factor on the pixel ratio, for keeping frames short. */
   setResolution(k: number): void { this.resolution = k; this.stale = true; }
   /** Resizing wipes the picture, so a change made between two frames waits for the next one to be drawn. */
-  private stale = false;
+  private stale = false; private drop = 0;
   setQuality(q: QualityId): void {
     if (this.quality.id === q) return; this.quality = QUALITY[q]; const s = this.quality.shadow;
     this.renderer.shadowMap.enabled = s > 0; this.sun.castShadow = s > 0;
@@ -112,6 +112,9 @@ export class GameView {
     // Camera: a high angle that backs off smoothly as you grow, with a little look-ahead.
     const lag = (1 - alpha) * me.moved, hx = me.x - Math.cos(me.heading) * lag, hy = me.y - Math.sin(me.heading) * lag;
     const boss = r.phase === 'boss' && r.boss && r.boss.snake.alive, narrow = Math.min(1, this.w / this.h);
+    // On a phone held sideways the boss bar takes the top fifth, so the picture sits a little lower.
+    const low = this.h <= 460, drop = low && (r.phase === 'boss' || r.phase === 'over') && r.boss ? Math.round(this.h * 0.09) : 0;
+    if (drop !== this.drop) { this.drop = drop; if (drop) this.camera.setViewOffset(this.w, this.h, 0, -drop, this.w, this.h); else this.camera.clearViewOffset(); }
     let goal = (17 + me.radius * 11) * (narrow < 0.8 ? 1.42 : 1.12);
     let tx = hx + Math.cos(me.heading) * (2.2 + me.radius), ty = hy + Math.sin(me.heading) * (2.2 + me.radius);
     if (boss) {
@@ -127,7 +130,7 @@ export class GameView {
     }
     // Arriving and swallowing are the two moments to see both faces: aim between them and back off until they fit.
     if (r.boss && (boss ? r.boss.state === 'enter' || r.boss.ready : r.phase === 'over' && r.boss.state === 'gone')) {
-      const b = r.boss.snake, dx = Math.abs(b.x - hx) + 7, dy = Math.abs(b.y - hy) + 9; tx = (hx + b.x) / 2; ty = (hy + b.y) / 2; goal = Math.min(narrow < 0.8 ? 80 : 60, Math.max(goal, dx / (0.48 * this.camera.aspect), dy / 0.72));
+      const b = r.boss.snake, dx = Math.abs(b.x - hx) + 7, dy = Math.abs(b.y - hy) + 9; tx = (hx + b.x) / 2; ty = (hy + b.y) / 2; goal = Math.min(narrow < 0.8 ? 80 : 60, Math.max(goal, dx / (0.48 * this.camera.aspect), dy / (low ? 0.6 : 0.72)));
     }
     if (r.phase === 'gate') goal *= 1.12;
     if (!this.ready) { this.cx = tx; this.cy = ty; this.dist = goal * 1.35; this.ready = true; }

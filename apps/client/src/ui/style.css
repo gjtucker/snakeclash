@@ -105,7 +105,8 @@ button { font: inherit; color: inherit; border: 0; background: none; padding: 0;
 .hud-warn { position: absolute; left: 0; top: 0; width: 30px; height: 30px; margin: -15px; pointer-events: none; opacity: 0; transition: opacity .15s; } .hud-warn.on { opacity: 1; } .hud-warn path { fill: var(--tomato, #f2542d); stroke: var(--ink); stroke-width: 3; stroke-linejoin: round; }
 
 .hud-list, .hud-map { transition: opacity .15s; } .peek .hud-list, .peek .hud-map { opacity: .3; }
-/* A boss is introduced low in the picture, away from its face. */
-.hud-banner.low { top: auto; bottom: 15%; }
+/* A boss is introduced away from its face: low in the picture, or between the two when it rises from below. */
+.hud-banner.low { top: auto; bottom: 15%; } .hud-banner.mid { top: 36%; }
 @media (min-width: 1000px) and (min-height: 600px) { .hud-boss span, .hud-goal { font-size: calc(16px * var(--fs)); } .hud-banner span { font-size: calc(20px * var(--fs)); } .tag span { font-size: calc(14px * var(--fs)); } .tag.bot span::after { font-size: 12px; } }
-@media (max-height: 460px) { .hud:has(.hud-boss:not([style*='none'])) .hud-banner:not(.low) { top: 120px; } .hud-banner.low { bottom: 18px; } .hud-gem { left: auto; right: calc(76px + var(--sar)); translate: none; top: 14px; } }
+@media (max-height: 460px) { .hud:has(.hud-boss:not([style*='none'])) .hud-banner:not(.low, .mid) { top: 120px; } .hud-banner.mid { top: 38%; } .hud-banner.low { bottom: 18px; } .hud-gem { left: auto; right: calc(76px + var(--sar)); translate: none; top: 14px; } }
+@media (max-width: 640px) and (min-height: 461px) { .hud-banner.mid { top: 42%; } }

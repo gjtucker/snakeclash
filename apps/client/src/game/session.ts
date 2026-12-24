@@ -53,7 +53,7 @@ export class Session {
       if (r.phase === 'over' && r.cfg.mode === 'crown') { let best = r.snakes[0]!; for (const x of r.snakes) if (x.crownTime > best.crownTime) best = x; hud.say(best.id === 0 ? 'You win!' : `${best.name} wins!`, 'gold', 2, 'Longest with the crown'); }
       if (r.phase === 'gate') { hud.say('Something is coming...', 'bad', 3, `World ${r.world.toLocaleString('en-US')}`); this.d.view.addShake(0.6); }
     }
-    if (t === 'bossEnter') hud.say(r.bossDef.name, 'bad', 1.5, r.bossDef.title, true);
+    if (t === 'bossEnter') hud.say(r.bossDef.name, 'bad', 1.5, r.bossDef.title, r.boss && r.boss.snake.y > r.snakes[0]!.y ? 'mid' : 'low');
   }
   /** Set for a player's first rounds: short tips at the moment they help. */
   teach = false; /** the very first round also explains steering */ first = false; private dashed = false;
