@@ -128,7 +128,9 @@ export const BOT = {
   /** a person bitten below the starting size grows this much faster until back at it */
   regrow: 3,
   /** this many bots keep up with the boss's extra growth, so high worlds still have someone to fear */
-  rivals: 2, rivalExponent: 1,
+  rivals: 2, rivalExponent: 0.85,
+  /** solo: while a person is King, a rival grows faster the further it is behind: this times the size ratio to the power 1.5, at most chaseMax */
+  chase: 3, chaseMax: 10,
   /** scales how readily bots chase smaller snakes */
   greed: 0.35,
   /** share of each brain: grazer, hunter, coward, crown chaser; the rest are coilers */

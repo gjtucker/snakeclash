@@ -57,6 +57,8 @@ export class Snake {
 
   combo = 0; comboTimer = 0;
   crownTime = 0; kills = 0; coils = 0; eaten = 0;
+  /** share of a rival's size that came from catching up with the King; it is no food for whoever eats the rival */
+  puff = 0;
   answer = -1; hostile = false;
   respawn = 0;
 

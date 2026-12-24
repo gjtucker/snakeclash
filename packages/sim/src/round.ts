@@ -204,7 +204,7 @@ export class Round {
     const rival = s.id - c.players.length < BOT.rivals;
     s.mods = plainMods(); s.mods.all = c.mode === 'crown' ? 1 : (rival ? Math.pow(neededPower(this.world), BOT.rivalExponent) : this.botGrowth) * BOT.growth;
     s.speedMul = 1; s.turnMul = 1;
-    s.setSize(size, true); s.startSize = s.peak = size; s.kills = 0; s.crownTime = c.mode === 'crown' ? s.crownTime : 0;
+    s.setSize(size, true); s.startSize = s.peak = size; s.puff = 0; s.kills = 0; s.crownTime = c.mode === 'crown' ? s.crownTime : 0;
     s.place(dcos(angle) * r, dsin(angle) * r, wrap(angle + PI + rng.range(-1, 1)));
     s.spawnProtect = CONTACT.spawnProtect; s.combo = 0; s.coilTarget = s.coiledBy = -1; s.thinkAt = (this.tick + s.id) % 9;
     s.goalId = -1; s.lapse = 0; s.dashHold = 0;
@@ -627,7 +627,7 @@ export class Round {
   private bite(h: Snake, b: Snake, dist: number): void {
     const keep = clamp(dist / b.length, 0.12, 0.985);
     const lost = b.size * (1 - keep) * CONTACT.tailShare;
-    this.spill(b, dist, b.length, lost * CONTACT.severedFood, b.id * 37 & 255);
+    this.spill(b, dist, b.length, lost * (1 - b.puff) * CONTACT.severedFood, b.id * 37 & 255);
     b.setSize(Math.max(SNAKE.minSize * 0.6, b.size - lost));
     b.length = Math.max(b.radius * 3, dist);
     b.biteProtect = CONTACT.biteProtect; b.hurtFlash = 0.5;
@@ -640,8 +640,16 @@ export class Round {
     const m = s.mods;
     let g = amount * m.all * (food ? m.food : 1);
     if (this.played < m.frenzyUntil) g *= BOOSTER.frenzyFactor;
-    if (this.cfg.mode === 'solo' && this.phase === 'arena') { if (s.kind === 'bot') { if (s.id === this.kingId) g *= CROWN.botKing; } else if (food && s.size < SNAKE.startSize) g *= BOT.regrow; }
+    let extra = 0;
+    if (this.cfg.mode === 'solo' && this.phase === 'arena') {
+      if (s.kind === 'bot') {
+        const king = this.kingId >= 0 ? this.snakes[this.kingId]! : null;
+        if (king === s) g *= CROWN.botKing;
+        else if (king && king.kind === 'player' && s.id >= 1 && s.id <= BOT.rivals) { const k = king.size / s.size, more = g * clamp(k * Math.sqrt(k) * BOT.chase, 1, BOT.chaseMax); extra = more - g; g = more; }
+      } else if (food && s.size < SNAKE.startSize) g *= BOT.regrow;
+    }
     if (this.cfg.mode === 'crown') g *= clamp((CROWN.par * this.middle) / s.size, CROWN.slowest, CROWN.fastest);
+    if (extra > 0 || s.puff > 0) s.puff = (s.puff * s.size + extra) / (s.size + g);
     s.setSize(s.size + g); s.eaten += g;
     return g;
   }
@@ -655,7 +663,7 @@ export class Round {
     }
     const size = small.size;
     this.events.add('devour', big.id, small.id, small.x, small.y, size);
-    const gain = small.kind === 'minion' ? size * 0.05 : size * CONTACT.devourGain;
+    const gain = small.kind === 'minion' ? size * 0.05 : size * (1 - small.puff) * CONTACT.devourGain;
     this.grow(big, gain, false);
     big.kills++;
     this.killSnake(small, big);
@@ -665,7 +673,7 @@ export class Round {
   killSnake(s: Snake, by: Snake | null): void {
     this.releaseCoil(s, 'coilEnd');
     if (s.coiledBy >= 0) this.releaseCoil(this.snakes[s.coiledBy]!, 'coilEnd');
-    if (s.kind !== 'minion' && this.phase === 'arena') this.spill(s, 0, s.length, s.size * (by ? 1 - CONTACT.devourGain : 0.6), s.id * 37 & 255);
+    if (s.kind !== 'minion' && this.phase === 'arena') this.spill(s, 0, s.length, s.size * (1 - s.puff) * (by ? 1 - CONTACT.devourGain : 0.6), s.id * 37 & 255);
     s.alive = false; s.dashing = false;
     if (s.kind === 'bot') s.respawn = this.cfg.mode === 'crown' ? ARENA.crownRespawn : ARENA.botRespawnSeconds;
     else if (s.kind === 'player') {
