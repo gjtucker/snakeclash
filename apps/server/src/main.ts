@@ -1,4 +1,5 @@
 import { basename, dirname, join } from 'node:path';
+import { networkInterfaces } from 'node:os';
 import { fileURLToPath } from 'node:url';
 import { startServer } from './server.ts';
 
@@ -17,6 +18,7 @@ const server = await startServer({
   process.exit(1);
 });
 console.log(`Crown Arena server: http://localhost:${server.port}` + (lag || loss ? `  (pretending: ${lag} ms lag each way, ${loss * 100}% loss)` : ''));
+if (!env.HOST) for (const list of Object.values(networkInterfaces())) for (const n of list ?? []) if (n.family === 'IPv4' && !n.internal) console.log(`On a tablet or phone in the same Wi-Fi: http://${n.address}:${server.port}`);
 
 let leaving = false;
 const stop = (): void => { if (leaving) return; leaving = true; setTimeout(() => process.exit(1), 4000).unref(); void server.close().then(() => process.exit(0)); };
