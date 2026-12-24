@@ -28,6 +28,9 @@ Eat what is smaller. Bite tails of what is bigger. Circle around a snake to trap
 ## On a tablet or phone at home
 Run `npm install`, `npm run build` and `npm start` on a computer in the same Wi-Fi, then open the address it prints (like `http://192.168.1.23:8787`) on the tablet. The computer must stay on. Progress is saved in the tablet's browser, for that address.
 
+## Solo play on GitHub Pages
+Once: in the repository, Settings, Pages, set Source to "GitHub Actions". Then, now and for every update: Actions, "Publish solo game", Run workflow. The page has no server, so Crown Arena is played with bots and leaderboards show this device only. Progress is saved in the browser, for that address.
+
 ## Hosting online play
 `docker build -t snake-clash . && docker run -p 8787:8787 -v snake-data:/data snake-clash`, or `npm run build && npm start` on any machine with Node 22. One process serves the page, the WebSocket and the leaderboards. Put HTTPS in front of it. Settings: `PORT`, `HOST`, `DATA_DIR`, `ALLOWED_ORIGINS`, `MAX_CLIENTS`.
 

@@ -19,4 +19,4 @@ try { begin(); } catch (e) {
   // No WebGL2: say so instead of showing an empty page.
   console.warn(e); ui.innerHTML = '<div class="nogl"><h1></h1><p>This browser cannot draw the game. Try a newer browser, or turn on hardware graphics.</p></div>'; ui.querySelector('h1')!.textContent = GAME_TITLE;
 }
-if (__PWA__ && 'serviceWorker' in navigator && location.protocol.startsWith('http')) addEventListener('load', () => { navigator.serviceWorker.register('/sw.js').catch(() => { /* private windows: the game still works online */ }); });
+if (__PWA__ && 'serviceWorker' in navigator && location.protocol.startsWith('http')) addEventListener('load', () => { navigator.serviceWorker.register('./sw.js').catch(() => { /* private windows: the game still works online */ }); });
