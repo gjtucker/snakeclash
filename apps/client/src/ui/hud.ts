@@ -3,6 +3,7 @@ import { shortNumber, type Round, type Snake } from '@snake/sim';
 import type { GameView, Viewable } from '../render/view.ts';
 import { h, setText } from './dom.ts';
 import { icon } from './icons.ts';
+import { placeCard, type Room } from './place.ts';
 
 const LABELS = 26;
 interface Label { el: HTMLElement; name: HTMLElement; size: HTMLElement; id: number; text: string; kind: string; next: number }
@@ -37,7 +38,8 @@ export class Hud {
       h('div.hud-left', null, h('div.hud-me', null, this.crownTag, this.size), this.combo, this.list),
       h('div.hud-mid', null, this.timer, this.goal, this.goalText, this.boss), h('div.hud-right', null, this.pause, this.map),
       ...this.warns, this.riddle, this.banner, this.hint, this.stick, this.dash);
-    this.ctx = this.map.getContext('2d')!;
+    for (const c of ['.hud-left', '.hud-mid', '.hud-right']) this.panels.push(this.root.querySelector<HTMLElement>(c)!);
+    this.panels.push(this.riddle); this.ctx = this.map.getContext('2d')!;
     this.crownTag.style.display = 'none'; this.boss.style.display = 'none'; this.riddle.style.display = 'none';
   }
   reset(): void {
@@ -45,13 +47,22 @@ export class Hud {
     for (const l of this.labels) { l.id = -1; l.el.style.display = 'none'; }
   }
   private readonly warns = Array.from({ length: 3 }, () => h('i.hud-warn', { html: '<svg viewBox="0 0 30 30"><path d="M25 15 7 25 11 15 7 5z"/></svg>' }));
-  private readonly cardX = [0, 0, 0, 0]; private readonly cardY = [0, 0, 0, 0];
+  private readonly cardX = [0, 0, 0, 0, 0, 0]; private readonly cardY = [0, 0, 0, 0, 0, 0];
   get riddling(): boolean { return this.root.classList.contains('riddling'); }
   /** where the riddle panel ends, measured once when it changes */
+  private measureAt = 0; private fs = 1; private cardW = 98; private cardH = 80; private readonly room: Room = { left: 8, right: 0, top: 0, bottom: 0 };
+  /** left, top, right, bottom of the panels: yours, the clock and bar, the map, the riddle */
+  private readonly zones = new Float64Array(16);
+  private measure(): void {
+    this.fs = Number(getComputedStyle(this.root).getPropertyValue('--fs')) || 1; let k = 0;
+    for (const e of this.panels) { const b = e.getBoundingClientRect(); this.zones[k++] = b.left; this.zones[k++] = b.top; this.zones[k++] = b.right; this.zones[k++] = b.bottom; }
+  }
+  private readonly panels: HTMLElement[] = [];
+  private bannerFresh = false; private thumb = false; private bannerWidth(): number { let w = 0; for (const c of this.banner.children) w = Math.max(w, (c as HTMLElement).textContent!.length * parseFloat(getComputedStyle(c).fontSize) * 0.56); return w; }
   private riddleFoot = 0; private peeking = false;
   say(text: string, tone: 'gold' | 'bad' | 'good' | 'plain' = 'plain', seconds = 1.8, small = '', place: '' | 'low' | 'mid' = ''): void {
     this.banner.replaceChildren(h('b', null, text), small ? h('span', null, small) : '');
-    this.banner.className = 'hud-banner'; void this.banner.offsetWidth; this.banner.className = `hud-banner on ${tone}${place && ' ' + place}`; this.bannerTimer = seconds;
+    this.banner.className = 'hud-banner'; void this.banner.offsetWidth; this.banner.className = `hud-banner on ${tone}${place && ' ' + place}`; this.bannerTimer = seconds; this.bannerFresh = !place;
   }
   /** The boss gem flies from the middle of the picture to a counter at the top. */
   gem(): void {
@@ -63,6 +74,7 @@ export class Hud {
   showRiddle(r: RiddleDef, order: number[], stage: 'read' | 'pick' | 'off'): void {
     if (stage === 'off') { this.riddle.style.display = 'none'; this.root.classList.remove('riddling'); return; }
     if (stage === 'read') this.banner.className = 'hud-banner';
+    if (stage === 'read') { this.cardW = 98; this.cardH = 80; }
     this.root.classList.add('riddling'); this.riddle.style.display = ''; this.riddle.className = `hud-riddle ${stage}`;
     this.riddle.replaceChildren(h('p', null, r.text), h('div', null, order.map((i) => { const a = ANSWER_ICONS.find((x) => x.id === r.answers[i])!; return h('span', null, h('i', { html: `<svg viewBox="0 0 48 48">${a.svg}</svg>` }), a.word); })));
     this.riddleFoot = Math.max(this.riddle.offsetTop + this.riddle.offsetHeight, innerWidth < 600 ? 190 : 0);
@@ -75,24 +87,29 @@ export class Hud {
     if ((this.bannerTimer -= dt) < 0 && this.bannerTimer > -1) { this.banner.classList.remove('on'); this.bannerTimer = -2; }
     if ((this.hintTimer -= dt) < 0 && this.hintTimer > -1) { this.hint.classList.remove('on'); this.hintTimer = -2; }
     this.shownSize += (me.size - this.shownSize) * Math.min(1, dt * 14);
-    const now = view.time; let used = 0, cards = 0, tries = 0, peek = false;
-    const small = innerWidth < 640 || innerHeight <= 460, foot = !small ? 0 : innerWidth < 640 ? 142 : 134;
+    if (this.bannerFresh && this.bannerTimer > 0) { // a banner that would land on your own head goes low instead
+      const b = this.banner.getBoundingClientRect(); view.project(me.x, 0.8, me.y, p);
+      if (p.ok && Math.abs(p.x - innerWidth / 2) < 60 + this.bannerWidth() / 2 && p.y > b.top - 50 && p.y < b.bottom + 70) { this.banner.classList.add('low'); this.bannerFresh = false; }
+    }
+    const now = view.time; let used = 0, cards = 0, peek = false;
+    // The dash button counts as a card that is already there.
+    if (this.dash.offsetWidth) { this.cardX[0] = innerWidth - 14 - this.dash.offsetWidth / 2; this.cardY[0] = innerHeight - 10; cards = 1; }
+    if (now >= this.measureAt) { this.measureAt = now + 0.4; this.measure(); }
     for (let i = 0; i < r.snakes.length && used < LABELS; i++) {
       if (!view.snakes.shown[i]) continue;
       const s = r.snakes[i]!; if (s.kind === 'boss' || s.kind === 'minion') continue;
       const l = this.labels[used]!;
       view.project(view.snakes.headX[i]!, view.snakes.headY[i]! + s.radius * (r.kingId === i ? 2.5 : 1.7), view.snakes.headZ[i]!, p);
       if (!p.ok || p.x < -80 || p.y < -60 || p.x > innerWidth + 80 || p.y > innerHeight + 60) continue;
+      if (i === meId && s.coilTarget >= 0) continue; // the prey sits where your own label would be; your size is in the corner
       if (s.kind === 'wave') { // answers stay readable: never under the riddle, the map or the edge
-        const right = innerWidth - (p.y < this.riddleFoot + 90 && innerWidth < 600 ? 60 : 50); p.x = Math.max(50, Math.min(right, p.x)); p.y = Math.max(this.riddleFoot + 92, Math.min(innerHeight - 12, p.y));
-        if (p.y > innerHeight - 130) p.x = Math.min(p.x, innerWidth - 160);
-        // Two answers in the same place: the later one steps aside, away from the nearer edge.
-        for (let k = 0; k < cards; k++) if (Math.abs(this.cardX[k]! - p.x) < 98 && Math.abs(this.cardY[k]! - p.y) < 80) { p.x = this.cardX[k]! + (this.cardX[k]! > innerWidth / 2 ? -104 : 104); if (p.x < 50 || p.x > right) { p.x = this.cardX[k]!; p.y = this.cardY[k]! + 84; } k = -1; if (++tries > 6) break; }
-        this.cardX[cards] = p.x; this.cardY[cards] = p.y; cards++;
+        const room = this.room; room.right = innerWidth - 8; room.top = this.riddleFoot + 8; room.bottom = innerHeight - 12;
+        placeCard(p.x, p.y, this.cardW, this.cardH, this.cardX, this.cardY, cards, room); p.x = this.cardX[cards]!; p.y = this.cardY[cards]!; cards++;
       }
-      else if (i !== meId && s.size >= me.size * 1.05 && p.y < foot + 26) { // a bigger snake behind the panels: they turn glassy and its label moves below them
-        const side = p.x < 160 || p.x > innerWidth - 112; if (side && p.y > -40) peek = true;
-        p.y = Math.max(p.y, side ? foot + 26 : 104);
+      else { // labels never mix with the panels: a bigger snake's label moves below them, which turn glassy; the others wait
+        const z = this.zones, half = 30 * this.fs, high = 40 * this.fs; let foot = 0, side = false;
+        for (let k = 0; k < 16; k += 4) if (p.x + half > z[k]! && p.x - half < z[k + 2]! && p.y > z[k + 1]! && p.y - high < z[k + 3]!) { foot = Math.max(foot, z[k + 3]!); side ||= k === 0 || k === 8; }
+        if (foot > 0) { if (i !== meId && s.size >= me.size * 1.05) { peek ||= side; p.y = foot + high + 2; } else continue; }
       }
       used++;
       l.el.style.transform = `translate(${p.x.toFixed(1)}px,${p.y.toFixed(1)}px) translate(-50%,-100%)`;
@@ -101,7 +118,7 @@ export class Hud {
       l.next = now + 0.18;
       if (s.kind === 'wave') {
         const a = this.answers[s.answer]; const kind = 'tag wave' + (s.hostile ? ' hostile' : '');
-        if (l.kind !== kind + s.answer) { l.kind = kind + s.answer; l.el.className = kind; l.name.innerHTML = a ? `<svg viewBox="0 0 48 48">${a.svg}</svg>` : ''; l.size.textContent = a?.word ?? ''; l.text = ''; }
+        if (l.kind !== kind + s.answer) { l.kind = kind + s.answer; l.el.className = kind; l.name.innerHTML = a ? `<svg viewBox="0 0 48 48">${a.svg}</svg>` : ''; l.size.textContent = a?.word ?? ''; l.text = ''; this.cardW = Math.max(this.cardW, l.el.offsetWidth + 6); this.cardH = Math.max(this.cardH, l.el.offsetHeight + 6); }
         continue;
       }
       const ratio = s.size / me.size, kind = i === meId ? 'me' : ratio >= 1.05 ? 'danger' : ratio <= 1 / 1.05 ? 'food' : 'even';
@@ -118,8 +135,11 @@ export class Hud {
       const s = r.snakes[i]!; if (!s.alive || s.leaving || i === meId || s.size < me.size * 1.05 || (s.kind !== 'bot' && s.kind !== 'player')) continue;
       const dx = me.x - s.x, dy = me.y - s.y, d = Math.hypot(dx, dy); if (d > 34 || Math.cos(s.heading - Math.atan2(dy, dx)) < 0.5) continue;
       view.project(s.x, 0.8, s.y, p); if (p.ok && p.x > 6 && p.x < innerWidth - 6 && p.y > 6 && p.y < innerHeight - 6) continue;
-      const cx = innerWidth / 2, cy = innerHeight / 2, ex = (p.ok ? p.x - cx : cx - p.x) || 1, ey = (p.ok ? p.y - cy : cy - p.y) || 1, k = Math.min((cx - 24) / Math.abs(ex), (cy - 24) / Math.abs(ey)), e = this.warns[w++]!;
-      e.style.transform = `translate(${(cx + ex * k).toFixed(0)}px,${(cy + ey * k).toFixed(0)}px) rotate(${Math.atan2(ey, ex).toFixed(2)}rad) scale(${(1.35 - d / 60).toFixed(2)})`; e.classList.add('on');
+      this.point(this.warns[w++]!, p, 1.35 - d / 60);
+    }
+    if (r.phase === 'boss' && r.boss && !r.boss.snake.hidden && r.boss.snake.alive) { // the boss's head is out of the picture: point at it
+      const s = r.boss.snake; view.project(s.x, 1, s.y, p);
+      if (!(p.ok && p.x > 0 && p.x < innerWidth && p.y > 0 && p.y < innerHeight)) this.point(this.warns[w++]!, p, 1.4);
     }
     for (; w < 3; w++) this.warns[w]!.classList.remove('on');
 
@@ -137,6 +157,7 @@ export class Hud {
 
     this.vig = Math.max(0, this.vig - dt * 1.6); this.vignette.style.opacity = this.vig.toFixed(2);
     this.stick.style.display = stick.on ? '' : 'none';
+    if (stick.on !== this.thumb) { this.thumb = stick.on; this.hint.style.bottom = stick.on && stick.y > innerHeight * 0.45 && Math.abs(stick.x - innerWidth / 2) < 230 ? `${Math.min(innerHeight * 0.62, innerHeight - stick.y + 92).toFixed(0)}px` : ''; }
     if (stick.on) { this.stick.style.transform = `translate(${stick.x}px,${stick.y}px)`; (this.stick.firstChild as HTMLElement).style.transform = `translate(${stick.dx}px,${stick.dy}px)`; }
     if ((this.slow -= dt) > 0) return;
     this.slow = 0.1;
@@ -176,6 +197,12 @@ export class Hud {
       row.li.style.display = ''; row.li.className = (s === me ? 'me' : '') + (s.id === r.kingId ? ' king' : '');
       row.li.dataset.n = String(at + 1); setText(row.n, s === me ? 'You' : s.name); setText(row.s, crown ? `${Math.floor(s.crownTime)}s` : shortNumber(s.size * r.scale));
     }
+  }
+
+  /** Puts an arrow at the edge of the picture, toward something outside it. */
+  private point(e: HTMLElement, p: { x: number; y: number; ok: boolean }, scale: number): void {
+    const cx = innerWidth / 2, cy = innerHeight / 2, ex = (p.ok ? p.x - cx : cx - p.x) || 1, ey = (p.ok ? p.y - cy : cy - p.y) || 1, k = Math.min((cx - 24) / Math.abs(ex), (cy - 24) / Math.abs(ey));
+    e.style.transform = `translate(${(cx + ex * k).toFixed(0)}px,${(cy + ey * k).toFixed(0)}px) rotate(${Math.atan2(ey, ex).toFixed(2)}rad) scale(${scale.toFixed(2)})`; e.classList.add('on');
   }
 
   private drawMap(r: HudRound, meId: number): void {

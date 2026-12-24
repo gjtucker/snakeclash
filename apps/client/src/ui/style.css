@@ -65,7 +65,7 @@ button { font: inherit; color: inherit; border: 0; background: none; padding: 0;
 .hud-hint.on { opacity: 1; transform: translate(-50%, 0); }
 .hud-riddle { position: absolute; left: 50%; top: calc(84px + var(--sat)); transform: translateX(-50%); width: min(90vw, 520px); background: var(--paper); border: 3px solid var(--ink); border-radius: 18px; padding: 10px 14px; text-align: center; box-shadow: 0 5px 0 var(--ink); animation: drop .35s cubic-bezier(.2, 1.4, .4, 1); }
 .hud-riddle p { margin: 0; font-weight: 800; font-size: calc(18px * var(--fs)); line-height: 1.25; } .hud-riddle div { display: flex; justify-content: center; gap: 12px; margin-top: 6px; } .hud-riddle div span { font-size: calc(13px * var(--fs)); font-weight: 700; } .hud-riddle svg { width: 38px; height: 38px; display: block; margin: 0 auto; }
-.hud-riddle.pick p { font-size: calc(15px * var(--fs)); } .hud-riddle.pick div { display: none; }
+.hud-riddle.pick p { font-size: calc(15px * var(--fs)); } .hud-riddle.pick div { gap: 10px; margin-top: 3px; } .hud-riddle.pick div span { font-size: calc(13px * var(--fs)); display: flex; align-items: center; gap: 3px; } .hud-riddle.pick div { flex-wrap: wrap; } .hud-riddle.pick svg, .hud-riddle.pick i { width: 22px; height: 22px; }
 .hud-vignette { position: absolute; inset: 0; opacity: 0; background: radial-gradient(ellipse at center, transparent 52%, rgba(130, 16, 26, .55) 100%); }
 .hud-dark { position: absolute; inset: 0; opacity: 0; transition: opacity .6s; background: radial-gradient(circle at var(--x, 50%) var(--y, 50%), transparent 0, transparent 130px, rgba(14, 12, 34, .86) 330px); }
 .hud-stick { position: absolute; left: -58px; top: -58px; width: 116px; height: 116px; border-radius: 50%; border: 3px solid rgba(255, 244, 220, .55); background: rgba(43, 29, 20, .14); display: grid; place-items: center; }
@@ -110,3 +110,6 @@ button { font: inherit; color: inherit; border: 0; background: none; padding: 0;
 @media (min-width: 1000px) and (min-height: 600px) { .hud-boss span, .hud-goal { font-size: calc(16px * var(--fs)); } .hud-banner span { font-size: calc(20px * var(--fs)); } .tag span { font-size: calc(14px * var(--fs)); } .tag.bot span::after { font-size: 12px; } }
 @media (max-height: 460px) { .hud:has(.hud-boss:not([style*='none'])) .hud-banner:not(.low, .mid) { top: 120px; } .hud-banner.mid { top: 38%; } .hud-banner.low { bottom: 18px; } .hud-gem { left: auto; right: calc(76px + var(--sar)); translate: none; top: 14px; } }
 @media (max-width: 640px) and (min-height: 461px) { .hud-banner.mid { top: 42%; } }
+
+.hud-boss span { background: rgba(43, 29, 20, .72); border-radius: 9px; padding: 1px 9px 2px; } .hud-boss.ready span { background: none; } @media (max-width: 640px) { .hud-boss span { font-size: calc(14px * var(--fs)); } }
+.hud-riddle.pick { display: block; } .hud-riddle.pick div { flex-direction: row; gap: 2px 10px; justify-content: flex-start; }
