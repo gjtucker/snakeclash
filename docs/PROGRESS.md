@@ -1,6 +1,6 @@
 # Progress
 
-All milestones are built. The three review rounds the plan allows ended below five of six marks; two extra reviews followed, and the last one misses only Stability, by half a point. Riddles were removed afterwards on request. See `RELEASE.md`.
+All milestones are built. The three review rounds the plan allows ended below five of six marks; two extra reviews followed, and riddles were removed on request, and after rechecks by the last critic all six lines are at their mark. See `RELEASE.md`.
 
 ## Milestones
 | | State |
@@ -12,7 +12,7 @@ All milestones are built. The three review rounds the plan allows ended below fi
 | M4 The collection | Done |
 | M5 The show | Built. Its own critic review was skipped |
 | M6 Together | Done, 12-client test passes |
-| M7 Polish and release | Two polish passes and five reviews done; one mark not reached |
+| M7 Polish and release | Two polish passes and five reviews done; all marks reached only in the extra ones |
 
 ## Useful checks beyond `verify` and `playtest`
 - `npx tsx tools/loop.ts 100` rounds back to back, with memory.

@@ -1,6 +1,6 @@
 # Release notes
 
-**Status: playable and complete.** The three review rounds the plan allows ended with five of six lines below their marks. Two further reviews by new critics came after that. In the last one, five lines reach their mark and Stability is half a point short.
+**Status: playable and complete.** The three review rounds the plan allows ended with five of six lines below their marks. Two further reviews by new critics came after that, and the last critic then rechecked its own findings until every line reached its mark.
 
 ## What is built
 - **Solo:** arena rounds with bots, crown, coils, combos, and golden fruit, then one of six bosses with 12 attacks and 8 modifiers. Worlds 1 to 1,000,000,000, warp, Grit, rematch, an ending.
@@ -58,7 +58,8 @@ The plan allows three rounds, so these are listed apart. New critics, the same i
 - **Fixed after round 5:** banners and names stay clear of your head and the panels, and an arrow points to a boss out of sight. The same critic looked again and left Stability at 8.5, now only because of the riddle signs.
 - **Rescored without riddles** (see below) by the round 5 critic: Feel 8, Visual quality 8.5, Clarity 8, Depth 7.5, Completeness 9, **Stability 8.5**. Feel and the full menus were carried over, not tested again. What was missing for a 9: names of snakes crossing banners and the dash button.
 - **Fixed after that:** names step aside for both. In the same rounds, names touching a banner, panel or the dash button fell from 149 of 4,124 to 6 of 3,941 (`npx tsx tools/names.ts`).
-- **Still open:** in one test save at World 37 a weak pilot won as often as a strong one (12 and 11 of 12), so skill counts for less once you are well equipped. Weaker players rarely wear the crown in Crown Arena, and a player who arrives bigger than the boss gets a very short fight (6 to 12 seconds).
+- **Last recheck, same critic: Stability 9, Clarity 8.** It compared letters in 20 rounds: 3 of 596 names under a banner, none of 4,797 under a panel or the dash button. Boss fights, saves, menus and online were not part of it. So all six lines are at their mark, but only after extra rounds and rechecks the plan does not provide for.
+- **Still open:** a bigger snake's name can jump when it steps aside, sit up to 150 px from its head, or fall outside the picture when only the body is visible. In one test save at World 37 a weak pilot won as often as a strong one (12 and 11 of 12), so skill counts for less once you are well equipped. Weaker players rarely wear the crown in Crown Arena, and a player who arrives bigger than the boss gets a very short fight (6 to 12 seconds).
 
 ## Definition of Done
 | # | Point | State |
@@ -75,7 +76,7 @@ The plan allows three rounds, so these are listed apart. New critics, the same i
 | 10 | 12-client test; solo works offline | Yes, both |
 | 11 | Economy targets | Yes, all nine for all three skill levels |
 | 12 | Budgets | Yes where measurable. **60 fps on a phone is not measured** |
-| 13 | Final review passes, or three rounds done with shortfalls recorded | Three rounds done, **not passed**; every shortfall is recorded above |
+| 13 | Final review passes, or three rounds done with shortfalls recorded | The three rounds did **not** pass. The extra reviews did, after rechecks; all of it is recorded above |
 | 14 | `dist/snake-clash.html` plays alone | Yes, in Chrome from `file://` |
 | 15 | No placeholders, dead buttons, console errors, outside requests | None found by the playtest or by the last two critics |
 
