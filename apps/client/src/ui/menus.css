@@ -140,7 +140,7 @@ h1, h2 { font-family: var(--display); font-weight: 400; margin: 0; line-height: 
 .sheet h2 .btn.small { margin-left: auto; }
 @media (min-width: 561px) and (max-height: 780px) { .versus .stage { height: 132px; } .versus .vs { margin-top: 52px; } .loadout .note { margin: 6px 0; } }
 @media (min-width: 1000px) { .launch { grid-template-columns: 330px 270px 270px; justify-content: center; width: auto; max-width: none; } }
-.results small, .reward small { font-size: max(12.5px, .84em); }
+.results small, .reward small { font-size: max(13px, .84em); }
 .sheet > header h1 { overflow-wrap: break-word; hyphens: manual; }
 .pile { overflow: hidden; width: 100%; } .pile .ico { flex: 0 1 46px; min-width: 0; margin: 0 -9px; }
 @media (min-width: 761px) and (max-width: 999px) { .launch { grid-template-columns: 1.3fr 1fr 1fr; } }
