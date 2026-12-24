@@ -48,6 +48,7 @@ export class Hud {
   }
   private readonly warns = Array.from({ length: 3 }, () => h('i.hud-warn', { html: '<svg viewBox="0 0 30 30"><path d="M25 15 7 25 11 15 7 5z"/></svg>' }));
   get riddling(): boolean { return this.root.classList.contains('riddling'); }
+  private measureAt = 0; private fs = 1;
   /** left, top, right, bottom of the panels: yours, the clock and bar, the map, the riddle */
   private readonly zones = new Float64Array(16);
   private measure(): void {
