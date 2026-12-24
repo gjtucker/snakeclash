@@ -5,3 +5,4 @@ artifacts
 .vite
 apps/server/data
 coverage
+*.tsbuildinfo
