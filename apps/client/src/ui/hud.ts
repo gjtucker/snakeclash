@@ -47,18 +47,20 @@ export class Hud {
   }
   private readonly warns = Array.from({ length: 3 }, () => h('i.hud-warn', { html: '<svg viewBox="0 0 30 30"><path d="M25 15 7 25 11 15 7 5z"/></svg>' }));
   private measureAt = 0; private fs = 1;
-  /** left, top, right, bottom of the panels: yours, the clock and bar, the map */
-  private readonly zones = new Float64Array(12);
+  /** left, top, right, bottom of what names must not touch: your panel, the clock and bar, the map, the dash button, the banner */
+  private readonly zones = new Float64Array(20);
   private measure(): void {
     this.fs = Number(getComputedStyle(this.root).getPropertyValue('--fs')) || 1; let k = 0;
     for (const e of this.panels) { const b = e.getBoundingClientRect(); this.zones[k++] = b.left; this.zones[k++] = b.top; this.zones[k++] = b.right; this.zones[k++] = b.bottom; }
+    const d = this.dash.getBoundingClientRect(); this.zones[k++] = d.left; this.zones[k++] = d.top; this.zones[k++] = d.right; this.zones[k++] = d.bottom;
+    const on = this.bannerTimer > 0, b = this.banner, w = on ? this.bannerW / 2 : -1e4; this.zones[k++] = innerWidth / 2 - w; this.zones[k++] = b.offsetTop; this.zones[k++] = innerWidth / 2 + w; this.zones[k++] = b.offsetTop + b.offsetHeight;
   }
   private readonly panels: HTMLElement[] = [];
   private bannerFresh = false; private bannerW = 0; private thumb = false; private bannerWidth(): number { let w = 0; for (const c of this.banner.children) w = Math.max(w, (c as HTMLElement).textContent!.length * parseFloat(getComputedStyle(c).fontSize) * 0.56); return w; }
   private peeking = false;
   say(text: string, tone: 'gold' | 'bad' | 'good' | 'plain' = 'plain', seconds = 1.8, small = '', place: '' | 'low' | 'mid' = ''): void {
     this.banner.replaceChildren(h('b', null, text), small ? h('span', null, small) : '');
-    this.banner.className = 'hud-banner'; void this.banner.offsetWidth; this.banner.className = `hud-banner on ${tone}${place && ' ' + place}`; this.bannerTimer = seconds; this.bannerFresh = !place; this.bannerW = this.bannerWidth() + 16;
+    this.banner.className = 'hud-banner'; void this.banner.offsetWidth; this.banner.className = `hud-banner on ${tone}${place && ' ' + place}`; this.bannerTimer = seconds; this.bannerFresh = !place; this.bannerW = this.bannerWidth() + 16; this.measureAt = 0;
   }
   /** The boss gem flies from the middle of the picture to a counter at the top. */
   gem(): void {
@@ -70,12 +72,12 @@ export class Hud {
 
   update(r: HudRound, view: GameView, meId: number, dt: number, stick: { on: boolean; x: number; y: number; dx: number; dy: number }): void {
     const me = r.snakes[meId]!, p = this.p;
-    if ((this.bannerTimer -= dt) < 0 && this.bannerTimer > -1) { this.banner.classList.remove('on'); this.bannerTimer = -2; }
+    if ((this.bannerTimer -= dt) < 0 && this.bannerTimer > -1) { this.banner.classList.remove('on'); this.bannerTimer = -2; this.measureAt = 0; }
     if ((this.hintTimer -= dt) < 0 && this.hintTimer > -1) { this.hint.classList.remove('on'); this.hintTimer = -2; }
     this.shownSize += (me.size - this.shownSize) * Math.min(1, dt * 14);
     if (this.bannerFresh && this.bannerTimer > 0) { // a banner that would land on your own head goes low instead
       const b = this.banner.getBoundingClientRect(); view.project(me.x, 0.8, me.y, p);
-      if (p.ok && Math.abs(p.x - innerWidth / 2) < 60 + this.bannerW / 2 && p.y > b.top - 50 && p.y < b.bottom + 70) { this.banner.classList.add('low'); this.bannerFresh = false; }
+      if (p.ok && Math.abs(p.x - innerWidth / 2) < 60 + this.bannerW / 2 && p.y > b.top - 50 && p.y < b.bottom + 70) { this.banner.classList.add('low'); this.bannerFresh = false; this.measureAt = 0; }
     }
     const now = view.time; let used = 0, peek = false;
     if (now >= this.measureAt) { this.measureAt = now + 0.4; this.measure(); }
@@ -86,10 +88,10 @@ export class Hud {
       view.project(view.snakes.headX[i]!, view.snakes.headY[i]! + s.radius * (r.kingId === i ? 2.5 : 1.7), view.snakes.headZ[i]!, p);
       if (!p.ok || p.x < -80 || p.y < -60 || p.x > innerWidth + 80 || p.y > innerHeight + 60) continue;
       if (i === meId && s.coilTarget >= 0) continue; // the prey sits where your own label would be; your size is in the corner
-      { // labels never mix with the panels: a bigger snake's label moves below them, which turn glassy; the others wait
-        const z = this.zones, half = 30 * this.fs, high = 40 * this.fs; let foot = 0, side = false;
-        for (let k = 0; k < 12; k += 4) if (p.x + half > z[k]! && p.x - half < z[k + 2]! && p.y > z[k + 1]! && p.y - high < z[k + 3]!) { foot = Math.max(foot, z[k + 3]!); side ||= k === 0 || k === 8; }
-        if (foot > 0) { if (i !== meId && s.size >= me.size * 1.05) { peek ||= side; p.y = foot + high + 2; } else continue; }
+      { // labels never mix with the panels: a bigger snake's label steps out of the way, the others wait
+        const z = this.zones, half = Math.max(30, i === meId ? 0 : s.name.length * 3.6 + (s.kind === 'bot' ? 16 : 4)) * this.fs, high = 42 * this.fs; let foot = 0, side = false, lift = 0;
+        for (let k = 0; k < 20; k += 4) if (p.x + half > z[k]! && p.x - half < z[k + 2]! && p.y > z[k + 1]! && p.y - high < z[k + 3]!) { if (k === 12) lift = z[k + 1]!; else foot = Math.max(foot, z[k + 3]!); side ||= k === 0 || k === 8; }
+        if (foot > 0 || lift > 0) { if (i !== meId && s.size >= me.size * 1.05) { peek ||= side; p.y = lift > 0 ? lift - 4 : foot + high + 2; } else continue; }
       }
       used++;
       l.el.style.transform = `translate(${p.x.toFixed(1)}px,${p.y.toFixed(1)}px) translate(-50%,-100%)`;
