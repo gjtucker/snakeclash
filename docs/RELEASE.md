@@ -35,7 +35,7 @@ The reviews due after M1, M3 and M5 were skipped; these three all came at the en
 | Coils almost never happen in the arena | Loops close earlier in solo rounds and nearly encircled bots slow down. Pilots, who only try it on snakes about their own size, close one in about 1 round in 5 |
 | Overlays cover the game on a sideways phone | Small banners, your own row always listed. Checked by screenshot |
 | An early bite ruins the round | Food counts three times until you are back at the starting size |
-| The crown barely moves in solo rounds | Rivals now catch up while a person is King: about 3.2 changes a round instead of 2.3, and the runner-up ends close behind (leader 1.3 to 1.4 times bigger, was 2.2 to 2.8). **Only partly solved:** one snake still holds the crown about 68% of the time |
+| The crown barely moves in solo rounds | Rivals now catch up while a person is King: about 2.8 changes a round instead of 2.3, and the runner-up ends close behind (leader 1.3 to 1.4 times bigger, was 2.2 to 2.8). **Only partly solved:** one snake still holds the crown about 73% of the time |
 | Wrong text in the last world | Fixed, checked by screenshot |
 | VIP shop opens on look-alikes, no question before big purchases, nobody to inspect in the countdown, tabs run off with large text | All changed |
 | Seven achievements at once after a first win | Two are shown, then "+N more" |
@@ -69,7 +69,7 @@ The plan allows three rounds, so these are listed apart. New critics, the same i
 | 5 | Tier prices, multipliers, 20,000 VIPs | Yes, tests |
 | 6 | Boosters 12, 100, 200 gems, four effects | Yes, unit tests |
 | 7 | Cakes after a death, with shown sum | Yes, playtest: 71 became 213 |
-| 8 | Crown always on the largest | Yes, 0 wrong in 13,228 online checks, unit tests for solo |
+| 8 | Crown always on the largest | Yes, 0 wrong in 13,254 online checks, unit tests for solo |
 | 9 | Trails, blades, avatars, names, inspect, daily, monuments, boards | Yes: unit tests, playtest and critics between them. Riddles were removed on request |
 | 10 | 12-client test; solo works offline | Yes, both |
 | 11 | Economy targets | Yes, all nine for all three skill levels |
@@ -85,9 +85,9 @@ The plan allows three rounds, so these are listed apart. New critics, the same i
 | First download, compressed | 0.53 MB | 3 MB |
 | Draw calls, medium quality, worst scene | 61 | 100 |
 | Triangles, medium quality, worst scene | 271,000 | 300,000 |
-| Memory | Level at about 13 MB from round 40 to 100, 188 minutes of game time | no steady growth |
-| 100 unattended rounds | 97 boss fights, 0 stuck, 0 errors | |
-| Online, 12 clients, 150 ms each way, 2% loss | server step p95 1.25 ms, a cheating client gains nothing | 8 ms |
+| Memory | Level at about 13 MB from round 40 to 100, 191 minutes of game time | no steady growth |
+| 100 unattended rounds | 96 boss fights, 0 stuck, 0 errors | |
+| Online, 12 clients, 150 ms each way, 2% loss | server step p95 1.19 ms, a cheating client gains nothing | 8 ms |
 | Flashing | at most 1.4% of the picture above three a second | WCAG allows 25% |
 
 | Economy, median of 40 simulated careers | Weak | Average | Strong | Target |
@@ -110,7 +110,7 @@ The plan allows three rounds, so these are listed apart. New critics, the same i
 ## Cuts and known limits
 - **All balance comes from simulated players.** Their odds are measured in real rounds played by a pilot, but a pilot is not a person.
 - The economy is sensitive: 5% more or less food moves some targets out of range (strong players reach an Epic skin just after the first hour). Rerun the calibration with `N=96` after balance changes.
-- On a slow line (300 ms there and back) your own snake visibly jumps about four times a minute, when a bump or coil surprises it. Two test runs gave 132 and 133 jumps for 12 players in three minutes; the test allows about 145.
+- On a slow line (300 ms there and back) your own snake visibly jumps about four times a minute, when a bump or coil surprises it. Three test runs gave 121 to 133 jumps for 12 players in three minutes; the test allows about 145.
 - The plan says "no more than three bright flashes, ever". Small spots of the picture reach four in the strongest moments.
 - The Mirrored boss modifier stays clearly harder than the others.
 - The online board shows Arena wins instead of highest world, because the server cannot check a solo climb.
