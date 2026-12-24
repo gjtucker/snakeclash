@@ -56,8 +56,9 @@ The plan allows three rounds, so these are listed apart. New critics, the same i
 - **Fixed after round 4:** a blank frame when quality steps down, big snakes hidden behind panels, banners over the boss, a rematch that silently gave up your cakes, small text and clipped boxes.
 - **Round 5** held Stability under 9 for overlapping text: riddle signs on each other, banners on your own head, names under the panels.
 - **Fixed after round 5:** banners and names stay clear of your head and the panels, and an arrow points to a boss out of sight. The same critic looked again and left Stability at 8.5, now only because of the riddle signs.
-- **Since then the riddles are gone** (see below). Nobody independent has scored the game without them.
-- **Still open:** weaker players rarely wear the crown in Crown Arena, and a player who arrives bigger than the boss gets a very short fight (6 to 12 seconds).
+- **Rescored without riddles** (see below) by the round 5 critic: Feel 8, Visual quality 8.5, Clarity 8, Depth 7.5, Completeness 9, **Stability 8.5**. Feel and the full menus were carried over, not tested again. What was missing for a 9: names of snakes crossing banners and the dash button.
+- **Fixed after that:** names step aside for both. In the same rounds, names touching a banner, panel or the dash button fell from 149 of 4,124 to 6 of 3,941 (`npx tsx tools/names.ts`).
+- **Still open:** in one test save at World 37 a weak pilot won as often as a strong one (12 and 11 of 12), so skill counts for less once you are well equipped. Weaker players rarely wear the crown in Crown Arena, and a player who arrives bigger than the boss gets a very short fight (6 to 12 seconds).
 
 ## Definition of Done
 | # | Point | State |
