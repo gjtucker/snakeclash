@@ -3,7 +3,7 @@ import { shortNumber, type Round, type Snake } from '@snake/sim';
 import type { GameView, Viewable } from '../render/view.ts';
 import { h, setText } from './dom.ts';
 import { icon } from './icons.ts';
-import { placeCard, type Room } from './place.ts';
+import { SignField } from './place.ts';
 
 const LABELS = 26;
 interface Label { el: HTMLElement; name: HTMLElement; size: HTMLElement; id: number; text: string; kind: string; next: number }
@@ -32,7 +32,7 @@ export class Hud {
     this.pause = h('button.hud-pause', { 'aria-label': 'Pause' }, icon('pause', 22));
     for (let i = 0; i < 5; i++) { const n = h('span'), s = h('b'), li = h('li', null, n, s); this.rows.push({ li, n, s }); this.list.append(li); }
     this.boss.append(this.bossName, h('div.hud-bossbar', null, this.bossBar, this.bossMark), this.bossSize);
-    const layer = h('div.hud-labels');
+    const layer = h('div.hud-labels'); layer.append(...this.leads);
     for (let i = 0; i < LABELS; i++) { const name = h('span'), size = h('b'), el = h('div.tag', null, name, size); layer.append(el); this.labels.push({ el, name, size, id: -1, text: '', kind: '', next: 0 }); el.style.display = 'none'; }
     this.root = h('div.hud', null, this.dark, this.vignette, layer, this.coilRing, this.coilText,
       h('div.hud-left', null, h('div.hud-me', null, this.crownTag, this.size), this.combo, this.list),
@@ -47,10 +47,7 @@ export class Hud {
     for (const l of this.labels) { l.id = -1; l.el.style.display = 'none'; }
   }
   private readonly warns = Array.from({ length: 3 }, () => h('i.hud-warn', { html: '<svg viewBox="0 0 30 30"><path d="M25 15 7 25 11 15 7 5z"/></svg>' }));
-  private readonly cardX = [0, 0, 0, 0, 0, 0]; private readonly cardY = [0, 0, 0, 0, 0, 0];
   get riddling(): boolean { return this.root.classList.contains('riddling'); }
-  /** where the riddle panel ends, measured once when it changes */
-  private measureAt = 0; private fs = 1; private cardW = 98; private cardH = 80; private readonly room: Room = { left: 8, right: 0, top: 0, bottom: 0 };
   /** left, top, right, bottom of the panels: yours, the clock and bar, the map, the riddle */
   private readonly zones = new Float64Array(16);
   private measure(): void {
@@ -59,10 +56,10 @@ export class Hud {
   }
   private readonly panels: HTMLElement[] = [];
   private bannerFresh = false; private thumb = false; private bannerWidth(): number { let w = 0; for (const c of this.banner.children) w = Math.max(w, (c as HTMLElement).textContent!.length * parseFloat(getComputedStyle(c).fontSize) * 0.56); return w; }
-  private riddleFoot = 0; private peeking = false;
+  private peeking = false;
   say(text: string, tone: 'gold' | 'bad' | 'good' | 'plain' = 'plain', seconds = 1.8, small = '', place: '' | 'low' | 'mid' = ''): void {
     this.banner.replaceChildren(h('b', null, text), small ? h('span', null, small) : '');
-    this.banner.className = 'hud-banner'; void this.banner.offsetWidth; this.banner.className = `hud-banner on ${tone}${place && ' ' + place}`; this.bannerTimer = seconds; this.bannerFresh = !place;
+    this.banner.className = 'hud-banner'; void this.banner.offsetWidth; this.banner.className = `hud-banner on ${tone}${place && ' ' + place}`; this.bannerTimer = seconds; this.bannerFresh = !place; this.bannerW = this.bannerWidth() + 16;
   }
   /** The boss gem flies from the middle of the picture to a counter at the top. */
   gem(): void {
@@ -74,10 +71,10 @@ export class Hud {
   showRiddle(r: RiddleDef, order: number[], stage: 'read' | 'pick' | 'off'): void {
     if (stage === 'off') { this.riddle.style.display = 'none'; this.root.classList.remove('riddling'); return; }
     if (stage === 'read') this.banner.className = 'hud-banner';
-    if (stage === 'read') { this.cardW = 98; this.cardH = 80; }
+    if (stage === 'read') { this.signs.w = 60; this.signs.h = 60; }
     this.root.classList.add('riddling'); this.riddle.style.display = ''; this.riddle.className = `hud-riddle ${stage}`;
     this.riddle.replaceChildren(h('p', null, r.text), h('div', null, order.map((i) => { const a = ANSWER_ICONS.find((x) => x.id === r.answers[i])!; return h('span', null, h('i', { html: `<svg viewBox="0 0 48 48">${a.svg}</svg>` }), a.word); })));
-    this.riddleFoot = Math.max(this.riddle.offsetTop + this.riddle.offsetHeight, innerWidth < 600 ? 190 : 0);
+    this.measureAt = 0;
   }
   /** answer icons above wave snakes */
   answers: { svg: string; word: string }[] = [];
@@ -89,11 +86,9 @@ export class Hud {
     this.shownSize += (me.size - this.shownSize) * Math.min(1, dt * 14);
     if (this.bannerFresh && this.bannerTimer > 0) { // a banner that would land on your own head goes low instead
       const b = this.banner.getBoundingClientRect(); view.project(me.x, 0.8, me.y, p);
-      if (p.ok && Math.abs(p.x - innerWidth / 2) < 60 + this.bannerWidth() / 2 && p.y > b.top - 50 && p.y < b.bottom + 70) { this.banner.classList.add('low'); this.bannerFresh = false; }
+      if (p.ok && Math.abs(p.x - innerWidth / 2) < 60 + this.bannerW / 2 && p.y > b.top - 50 && p.y < b.bottom + 70) { this.banner.classList.add('low'); this.bannerFresh = false; }
     }
-    const now = view.time; let used = 0, cards = 0, peek = false;
-    // The dash button counts as a card that is already there.
-    if (this.dash.offsetWidth) { this.cardX[0] = innerWidth - 14 - this.dash.offsetWidth / 2; this.cardY[0] = innerHeight - 10; cards = 1; }
+    const now = view.time; let used = 0, peek = false; const f = this.signs; f.begin();
     if (now >= this.measureAt) { this.measureAt = now + 0.4; this.measure(); }
     for (let i = 0; i < r.snakes.length && used < LABELS; i++) {
       if (!view.snakes.shown[i]) continue;
@@ -102,23 +97,21 @@ export class Hud {
       view.project(view.snakes.headX[i]!, view.snakes.headY[i]! + s.radius * (r.kingId === i ? 2.5 : 1.7), view.snakes.headZ[i]!, p);
       if (!p.ok || p.x < -80 || p.y < -60 || p.x > innerWidth + 80 || p.y > innerHeight + 60) continue;
       if (i === meId && s.coilTarget >= 0) continue; // the prey sits where your own label would be; your size is in the corner
-      if (s.kind === 'wave') { // answers stay readable: never under the riddle, the map or the edge
-        const room = this.room; room.right = innerWidth - 8; room.top = this.riddleFoot + 8; room.bottom = innerHeight - 12;
-        placeCard(p.x, p.y, this.cardW, this.cardH, this.cardX, this.cardY, cards, room); p.x = this.cardX[cards]!; p.y = this.cardY[cards]!; cards++;
-      }
+      const sign = s.kind === 'wave' && s.answer >= 0 && s.answer < 6;
+      if (sign) { f.want(s.answer, p.x, p.y); this.signLabel[s.answer] = used; this.signSnake[s.answer] = i; }
       else { // labels never mix with the panels: a bigger snake's label moves below them, which turn glassy; the others wait
         const z = this.zones, half = 30 * this.fs, high = 40 * this.fs; let foot = 0, side = false;
         for (let k = 0; k < 16; k += 4) if (p.x + half > z[k]! && p.x - half < z[k + 2]! && p.y > z[k + 1]! && p.y - high < z[k + 3]!) { foot = Math.max(foot, z[k + 3]!); side ||= k === 0 || k === 8; }
         if (foot > 0) { if (i !== meId && s.size >= me.size * 1.05) { peek ||= side; p.y = foot + high + 2; } else continue; }
       }
       used++;
-      l.el.style.transform = `translate(${p.x.toFixed(1)}px,${p.y.toFixed(1)}px) translate(-50%,-100%)`;
+      if (!sign) { l.el.style.transform = `translate(${p.x.toFixed(1)}px,${p.y.toFixed(1)}px) translate(-50%,-100%)`; if (l.el.style.visibility) l.el.style.visibility = ''; }
       const fresh = l.id !== i; if (fresh) { l.id = i; l.el.style.display = ''; l.next = 0; }
       if (now < l.next) continue;
       l.next = now + 0.18;
       if (s.kind === 'wave') {
         const a = this.answers[s.answer]; const kind = 'tag wave' + (s.hostile ? ' hostile' : '');
-        if (l.kind !== kind + s.answer) { l.kind = kind + s.answer; l.el.className = kind; l.name.innerHTML = a ? `<svg viewBox="0 0 48 48">${a.svg}</svg>` : ''; l.size.textContent = a?.word ?? ''; l.text = ''; this.cardW = Math.max(this.cardW, l.el.offsetWidth + 6); this.cardH = Math.max(this.cardH, l.el.offsetHeight + 6); }
+        if (l.kind !== kind + s.answer) { l.kind = kind + s.answer; l.el.className = kind; l.name.innerHTML = a ? `<svg viewBox="0 0 48 48">${a.svg}</svg>` : ''; l.size.textContent = a?.word ?? ''; l.text = ''; f.w = Math.max(f.w, l.el.offsetWidth + 6); f.h = Math.max(f.h, l.el.offsetHeight + 6); }
         continue;
       }
       const ratio = s.size / me.size, kind = i === meId ? 'me' : ratio >= 1.05 ? 'danger' : ratio <= 1 / 1.05 ? 'food' : 'even';
@@ -126,6 +119,7 @@ export class Hud {
       if (l.kind !== cls || fresh) { l.kind = cls; l.el.className = cls; l.name.textContent = i === meId ? '' : s.name; }
       const t = shortNumber(s.size * r.scale); if (t !== l.text) { l.text = t; l.size.textContent = t; }
     }
+    this.drawSigns(view, meId, dt);
     if (peek !== this.peeking) { this.peeking = peek; this.root.classList.toggle('peek', peek); }
     for (let i = used; i < LABELS; i++) { const l = this.labels[i]!; if (l.id !== -1) { l.id = -1; l.kind = ''; l.text = ''; l.el.style.display = 'none'; } }
 
@@ -203,6 +197,27 @@ export class Hud {
   private point(e: HTMLElement, p: { x: number; y: number; ok: boolean }, scale: number): void {
     const cx = innerWidth / 2, cy = innerHeight / 2, ex = (p.ok ? p.x - cx : cx - p.x) || 1, ey = (p.ok ? p.y - cy : cy - p.y) || 1, k = Math.min((cx - 24) / Math.abs(ex), (cy - 24) / Math.abs(ey));
     e.style.transform = `translate(${(cx + ex * k).toFixed(0)}px,${(cy + ey * k).toFixed(0)}px) rotate(${Math.atan2(ey, ex).toFixed(2)}rad) scale(${scale.toFixed(2)})`; e.classList.add('on');
+  }
+
+  private readonly signs = new SignField(); private readonly signLabel = new Uint8Array(6); private readonly signSnake = new Uint8Array(6);
+  private readonly leads = Array.from({ length: 6 }, () => h('i.hud-lead')); private leading = false; private bannerW = 0;
+  /** The answers above the riddle snakes, each with a line down to its own snake. */
+  private drawSigns(view: GameView, meId: number, dt: number): void {
+    const f = this.signs, z = this.zones, p = this.p; let any = false;
+    for (let k = 0; k < 16; k += 4) f.wall(z[k]!, z[k + 1]!, z[k + 2]!, z[k + 3]! + 6);
+    if (this.dash.offsetWidth) { const d = this.dash.offsetWidth; f.wall(innerWidth - 20 - d, innerHeight - 24 - d, innerWidth, innerHeight); }
+    if (this.bannerTimer > 0) { const b = this.banner; f.wall((innerWidth - this.bannerW) / 2, b.offsetTop, (innerWidth + this.bannerW) / 2, b.offsetTop + b.offsetHeight); }
+    view.project(view.snakes.headX[meId]!, 0.8, view.snakes.headZ[meId]!, p); if (p.ok) f.wall(p.x - 26, p.y - 26, p.x + 26, p.y + 26);
+    f.step(Math.min(dt, 0.1), innerWidth, innerHeight);
+    for (let a = 0; a < 6; a++) {
+      const lead = this.leads[a]!; if (!f.active(a)) { if (this.leading) lead.style.opacity = '0'; continue; }
+      any = true; const e = this.labels[this.signLabel[a]!]!.el, x = f.x[a]!, y = f.y[a]!, on = f.on[a] === 1, i = this.signSnake[a]!;
+      e.style.transform = `translate(${x.toFixed(1)}px,${y.toFixed(1)}px) translate(-50%,-50%)`; e.style.visibility = on ? '' : 'hidden';
+      view.project(view.snakes.headX[i]!, 0.9, view.snakes.headZ[i]!, p);
+      const dx = p.x - x, dy = p.y - y, d = Math.hypot(dx, dy); if (!on || !p.ok || d < 30) { lead.style.opacity = '0'; continue; }
+      lead.style.opacity = '1'; lead.style.width = `${d.toFixed(0)}px`; lead.style.transform = `translate(${x.toFixed(1)}px,${y.toFixed(1)}px) rotate(${Math.atan2(dy, dx).toFixed(3)}rad)`;
+    }
+    this.leading = any;
   }
 
   private drawMap(r: HudRound, meId: number): void {
