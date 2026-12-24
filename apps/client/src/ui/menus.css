@@ -150,8 +150,11 @@ h1, h2 { font-family: var(--display); font-weight: 400; margin: 0; line-height: 
 @media (max-height: 460px) {
   .results footer { grid-template-columns: minmax(0, 1.75fr) minmax(0, 1fr); } .results footer .row { flex-wrap: nowrap; } .headrow { padding: 8px 16px; } .results .purse { flex-direction: row; }
   .loadout .scroll, .worlds .scroll { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr); gap: 8px 16px; align-content: start; } .loadout .scroll > *, .worlds .scroll > * { grid-column: 2; margin: 0; } .loadout .versus, .worlds .worldcard { grid-column: 1; grid-row: 1 / span 6; align-self: start; }
-  .loadout .booster { min-height: 48px; padding: 4px 8px; } .loadout .booster small { display: none; } .worlds .worldcard { grid-template-columns: 72px 1fr; } .worlds .worldcard .biome { width: 72px; height: 72px; } .worlds .worldcard { padding: 8px; gap: 6px 12px; } .worlds .foe { grid-column: 1 / -1; max-width: none; display: grid; grid-template-columns: 48px auto 1fr; align-items: center; gap: 4px 10px; text-align: left; } .worlds .foe .boss { width: 48px; height: 48px; }
+  .loadout .booster { min-height: 48px; padding: 4px 8px; } .loadout .booster { gap: 7px; } .loadout .booster small { font-size: max(13px, .78em); line-height: 1.1; } .worlds .worldcard { grid-template-columns: 72px 1fr; } .worlds .worldcard .biome { width: 72px; height: 72px; } .worlds .worldcard { padding: 8px; gap: 6px 12px; } .worlds .foe { grid-column: 1 / -1; max-width: none; display: grid; grid-template-columns: 48px auto 1fr; align-items: center; gap: 4px 10px; text-align: left; } .worlds .foe .boss { width: 48px; height: 48px; }
 }
 
 .reward b.long { font-size: calc(14px * var(--fs)); overflow-wrap: normal; white-space: nowrap; } .warpnum { font-size: clamp(40px, 11vw, 100px); white-space: nowrap; } .postcard b { white-space: nowrap; }
 .tabs button { min-width: 0; font-size: min(calc(14px * var(--fs)), 4vw); } @media (max-width: 560px) { .tabs button { white-space: normal; line-height: 1.1; padding: 5px 5px; } }
+.btn.off.big, .btn.off.go { text-shadow: none; } .btn.off { text-shadow: none !important; }
+@media (max-width: 560px) { .names { grid-template-columns: 1fr 1fr; } .names .btn { grid-column: 1 / -1; } }
+@media (max-height: 460px) { .loadout .note { padding: 4px 10px; font-size: calc(14px * var(--fs)); line-height: 1.2; } .loadout .booster { min-height: 44px; padding: 3px 8px; } .loadout .scroll { gap: 5px 14px; } .loadout h2 { font-size: calc(17px * var(--fs)); } }

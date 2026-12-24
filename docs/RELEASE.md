@@ -30,15 +30,24 @@ The reviews due after M1, M3 and M5 were skipped; these three all came at the en
 
 | Found | Now |
 |---|---|
-| The size at the gate decides the boss fight, skill hardly matters | A clean dodge gives a longer opening with twice the bites. At q 0.65 weak, average and strong pilots win 49%, 52% and 70% |
+| The size at the gate decides the boss fight, skill hardly matters | A clean dodge gives a longer opening with twice the bites. At q 0.65 weak, average and strong pilots win 49%, 54% and 66% |
 | Some openings kill you almost at once | Nobody who does not steer dies within 5 seconds, 5% to 6% within 10 (600 rounds) |
 | Coils almost never happen in the arena | Loops close earlier in solo rounds and nearly encircled bots slow down. Pilots, who only try it on snakes about their own size, close one in about 1 round in 5 |
 | Overlays cover the game on a sideways phone | Riddle docked left, small banners, your own row always listed. Checked by screenshot |
 | An early bite ruins the round | Food counts three times until you are back at the starting size |
-| The crown barely moves in solo rounds | A bot King grows slower, but this is **still open**: about 2.3 changes a round, and one snake holds the crown 73% of the time |
+| The crown barely moves in solo rounds | Rivals now catch up while a person is King: about 3.2 changes a round instead of 2.3, and the runner-up ends close behind (leader 1.3 to 1.4 times bigger, was 2.2 to 2.8). **Only partly solved:** one snake still holds the crown about 68% of the time |
 | Wrong text in the last world | Fixed, checked by screenshot |
 | VIP shop opens on look-alikes, no question before big purchases, nobody to inspect in the countdown, tabs run off with large text | All changed |
 | Seven achievements at once after a first win | Two are shown, then "+N more" |
+
+## Extra review, after the three rounds
+A fourth critic, on the same terms, saw the build with the round 3 changes. The plan allows three rounds, so this one is listed apart.
+
+| Feel | Visual | Clarity | Depth | Completeness | Stability |
+|---|---|---|---|---|---|
+| 8 | 8.5 | 8 | 7.5 | **8.5** (needs 9) | **8.5** (needs 9) |
+
+Four lines reach their mark, two do not. The critic marked Completeness down for missing offline play, which was a mistake in the test build: the release build has it. Fixed since, and not reviewed again: a blank frame when quality steps down, big snakes hidden behind the panels on phones, banners over the boss, a rematch that silently gave up your cakes, small text and clipped boxes. **Still open:** weaker players rarely wear the crown in Crown Arena.
 
 ## Definition of Done
 | # | Point | State |
@@ -75,16 +84,17 @@ The reviews due after M1, M3 and M5 were skipped; these three all came at the en
 |---|---|---|---|---|
 | First boss win, round | 1 | 1 | 1 | 1 to 3 |
 | First upgrade, round | 1 | 1 | 1 | 1 to 3 |
-| First Easy skin | 7 min | 5 min | 4 min | under 20 min |
-| First Epic skin | 1.38 h | 1.13 h | 1.05 h | 1 to 2 h |
-| First Legendary skin | 4.73 h | 4.04 h | 3.93 h | 3 to 6 h |
-| First Impossible skin | 14.5 h | 14.8 h | 13.7 h | 10 to 20 h |
-| World 1,000,000 | 10.0 h | 8.8 h | 7.3 h | 6 to 15 h |
-| World 1,000,000,000 | 99 h | 57 h | 54 h | 40 to 150 h |
-| Long-run win rate | 0.50 | 0.51 | 0.52 | 0.45 to 0.65 |
+| First Easy skin | 7 min | 7 min | 4 min | under 20 min |
+| First Epic skin | 1.46 h | 1.28 h | 1.15 h | 1 to 2 h |
+| First Legendary skin | 5.39 h | 4.74 h | 4.35 h | 3 to 6 h |
+| First Impossible skin | 15.9 h | 16.1 h | 15.2 h | 10 to 20 h |
+| World 1,000,000 | 12.0 h | 9.2 h | 8.9 h | 6 to 15 h |
+| World 1,000,000,000 | 148 h | 141 h | 105 h | 40 to 150 h |
+| Long-run win rate | 0.47 | 0.49 | 0.52 | 0.45 to 0.65 |
 
 ## Cuts and known limits
 - **All balance comes from simulated players.** Their odds are measured in real rounds played by a pilot, but a pilot is not a person.
+- World 1,000,000,000 sits close to its upper limit for weaker players. A calibration with half as many rounds once put it at 155 hours, so rerun it with `N=96` after balance changes.
 - On a slow line (300 ms there and back) your own snake visibly jumps about four times a minute, when a bump or coil surprises it. Two test runs gave 132 and 133 jumps for 12 players in three minutes; the test allows about 145.
 - The plan says "no more than three bright flashes, ever". Small spots of the picture reach four in the strongest moments.
 - The Mirrored boss modifier stays clearly harder than the others.

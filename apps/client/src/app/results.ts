@@ -7,13 +7,14 @@ import { affordablePack, bestTier, spendCakes, type RoundResult } from '../game/
 import type { App } from './app.ts';
 import { art, btn, countUp, fly, full, purse } from './parts.ts';
 import { peopleRow, type Person } from './people.ts';
+import { confirm } from './settings.ts';
 
 export interface ResultsInput { result: RoundResult; people: Person[]; wrongRiddle: RiddleDef | null; rematchAt: number | null; settled?: { cakes: number } }
 const pick = <T>(list: readonly T[], n: number): T => list[n % list.length]!;
 /** One honest, cheerful line about how it went. */
 function headline(r: RoundResult, people: Person[]): [string, string] {
   const o = r.outcome, boss = bossOf(r.world), pc = Math.round(r.reached * 100), n = r.world + Math.round(o.seconds);
-  if (o.win) return [pick(['Boss devoured!', 'Gulp. All gone.', 'What a meal!'], n), `${boss.name} was ${shortNumber(o.bossStart * r.scale)}. You ate it anyway.`];
+  if (o.win) return [pick(['Boss devoured!', 'Gulp. All gone.', 'What a meal!'], n), `${boss.name} was ${shortNumber(o.bossStart * r.scale)}. ${o.q >= 1 ? 'You were bigger already.' : 'You ate it anyway.'}`];
   if (o.reason === 'devoured') { const who = people.find((p) => p.id === o.by); return [`Eaten by ${who ? who.name : 'a bigger snake'}`, pc >= 60 ? `You were already ${pc}% of the boss.` : o.seconds < 15 ? 'That was quick. Look for the red triangle next time.' : pick(['Bigger snakes have a red triangle.', 'Coil round a big one to shrink it.', 'Dash to slip away. It costs a little size.'], n)]; }
   const left = Math.round((o.bossLeft / o.bossStart) * 100);
   return [o.reason === 'timeout' ? 'Out of time' : `${boss.name} wins this one`, left <= 100 ? `${left}% of the boss was left.${o.bites > 0 ? '' : ' Bite the glowing spots when they open.'}` : 'Bite the glowing spots when they open.'];
@@ -61,7 +62,10 @@ export function results(app: App, i: ResultsInput): HTMLElement {
   const world = o.win ? h('div.reward', null, icon('world', 34), h('span', null, h('b', { class: r.worldTo > 9999 ? 'long' : '' }, `World ${full(r.worldTo)}`), h('small', null, r.worldTo === r.worldFrom ? 'The last one, and you beat it' : r.worldTo - r.worldFrom > 1 ? `${full(r.worldTo - r.worldFrom)} worlds further` : 'Now open'))) : null;
   const riddle = i.wrongRiddle ? h('div.riddle', null, h('small', null, i.wrongRiddle.text), (() => { const a = ANSWER_ICONS.find((x) => x.id === i.wrongRiddle!.answers[0])!; return h('b', null, h('i', { html: `<svg viewBox="0 0 48 48">${a.svg}</svg>` }), `It was: ${a.word}`); })()) : null;
   const stats = h('div.stats', null, ([[shortNumber(o.peak * r.scale), 'Best size'], [String(o.kills), 'Devoured'], [String(o.coils), 'Coils'], [`${Math.round(o.crownSeconds)} s`, 'As King']] as const).map(([v, t]) => h('div', null, h('b', null, v), h('small', null, t))));
-  const rematch = i.rematchAt !== null ? btn(app, 'Rematch', () => { if (p.gems < ECONOMY.rematchGems) { app.sfx('deny'); app.toast('Not enough gems', 'gem', `A rematch costs ${ECONOMY.rematchGems}.`); return; } p.gems -= ECONOMY.rematchGems; app.changed(); app.play({ world: r.world, rematchAt: i.rematchAt! }); }, { icon: 'gem', tone: 'gem', off: p.gems < ECONOMY.rematchGems, sub: `${ECONOMY.rematchGems} gems`, label: `Rematch for ${ECONOMY.rematchGems} gems: same boss, same size` }) : null;
+  const rematch = i.rematchAt !== null ? btn(app, 'Rematch', () => { if (p.gems < ECONOMY.rematchGems) { app.sfx('deny'); app.toast('Not enough gems', 'gem', `A rematch costs ${ECONOMY.rematchGems}.`); return; } 
+    const go = (): void => { p.gems -= ECONOMY.rematchGems; app.changed(); app.play({ world: r.world, rematchAt: i.rematchAt! }); };
+    // A rematch leaves this page for good, so cakes that could still multiply these coins are worth a question.
+    if (!used && p.cakes > 0 && c.beforeCakes > 1) { i.settled ??= { cakes: 0 }; app.open((a) => confirm(a, 'Use your cakes first?', `You have ${p.cakes} cake${p.cakes > 1 ? 's' : ''}. After the rematch, the ${full(c.beforeCakes)} coins from this round can no longer be multiplied.`, 'Rematch now', go)); } else go(); }, { icon: 'gem', tone: 'gem', off: p.gems < ECONOMY.rematchGems, sub: `${ECONOMY.rematchGems} gems`, label: `Rematch for ${ECONOMY.rematchGems} gems: same boss, same size` }) : null;
   const medals = medalCards(r.newAchievements);
   const pack = affordablePack(p);
   const el = h('section.results', { class: o.win ? 'won' : 'lost' }, h('div.paper', null,

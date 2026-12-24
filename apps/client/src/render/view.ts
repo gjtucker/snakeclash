@@ -58,7 +58,7 @@ export class GameView {
     this.crown = makeCrown(); this.crowns.set('classic', this.crown); this.golden = makeGolden(); this.scene.add(this.crown, this.golden);
   }
   resize(w: number, h: number): void {
-    this.w = w; this.h = h;
+    this.w = w; this.h = h; this.stale = false;
     this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, this.quality.pixelRatio) * this.resolution);
     this.renderer.setSize(w, h, false); this.camera.aspect = w / h; this.camera.updateProjectionMatrix();
   }
@@ -81,13 +81,15 @@ export class GameView {
   private readonly worn: BladeItem[] = []; private readonly trailing = Array.from({ length: MAX_ROWS }, trailState);
   private resolution = 1; private seed = 1;
   /** Extra factor on the pixel ratio, for keeping frames short. */
-  setResolution(k: number): void { this.resolution = k; this.resize(this.w, this.h); }
+  setResolution(k: number): void { this.resolution = k; this.stale = true; }
+  /** Resizing wipes the picture, so a change made between two frames waits for the next one to be drawn. */
+  private stale = false;
   setQuality(q: QualityId): void {
     if (this.quality.id === q) return; this.quality = QUALITY[q]; const s = this.quality.shadow;
     this.renderer.shadowMap.enabled = s > 0; this.sun.castShadow = s > 0;
     if (s) { this.sun.shadow.mapSize.set(s, s); this.sun.shadow.map?.dispose(); this.sun.shadow.map = null; }
     this.scene.traverse((o) => { const m = (o as THREE.Mesh).material; for (const x of Array.isArray(m) ? m : m ? [m] : []) x.needsUpdate = true; });
-    this.resize(this.w, this.h); if (this.round) this.load(this.round, this.seed);
+    this.stale = true; if (this.round) this.load(this.round, this.seed);
   }
   addShake(k: number): void { this.shake = Math.min(1, this.shake + k * this.shakeScale); }
 
@@ -104,6 +106,7 @@ export class GameView {
 
   render(alpha: number, dt: number): void {
     const r = this.round; if (!r) return;
+    if (this.stale) this.resize(this.w, this.h);
     this.time += dt;
     const me = r.snakes[this.focusId]!;
     // Camera: a high angle that backs off smoothly as you grow, with a little look-ahead.

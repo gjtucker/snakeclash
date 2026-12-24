@@ -38,6 +38,7 @@
 ## After the reviews
 - Bots leave people alone for the first 11 seconds of a solo round, bigger snakes start out of sight, and two small ones start in plain view.
 - Crown Arena keeps itself close: growth slows far above the room's middle size and speeds up below it, a heavy King drops food, and people come back near the middle size. Before this, one snake wore the crown for 70% to 99% of a round.
+- In solo rounds two rivals grow faster while a person is King, the more the further they are behind. What they gain that way is no food for whoever eats them; without that rule strong players feasted on them and skipped far ahead. They do not chase a bot King, or they grow into giants that eat the player.
 - In solo rounds the King pulls food from further away, but a bot King grows slower, so the crown keeps moving.
 - A coil closes earlier in solo rounds than online. The server decides when a coil closes, so on a slow line each one is a jolt; the easier coil more than doubled those.
 - Skins from 40 gems ask before they are bought.

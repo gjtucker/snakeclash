@@ -18,7 +18,7 @@ All milestones are built, and the three review rounds the plan allows are used u
 - `npx tsx tools/loop.ts 100` rounds back to back, with memory.
 - `npx tsx tools/measure.ts 0.1` budgets. `npx tsx tools/flashes.ts` flashing.
 - `npx tsx tools/net/soak.ts --full --lag=150 --loss=0.02` a full online round with 12 clients on a bad line.
-- `npx tsx tools/{boss-balance,modifiers,openings,arena-stats}.ts` balance. After any change to it: `N=44 npx tsx tools/economy/calibrate.ts` (3 to 10 minutes), then `npm run verify`.
+- `npx tsx tools/{boss-balance,modifiers,openings,arena-stats}.ts` balance. After any change to it: `N=96 npx tsx tools/economy/calibrate.ts` (about 11 minutes), then `npm run verify`.
 
 ## Do next
 1. Play it with real people on real phones. Every balance number comes from a simulated pilot.

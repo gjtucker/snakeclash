@@ -48,10 +48,10 @@ export class Hud {
   private readonly cardX = [0, 0, 0, 0]; private readonly cardY = [0, 0, 0, 0];
   get riddling(): boolean { return this.root.classList.contains('riddling'); }
   /** where the riddle panel ends, measured once when it changes */
-  private riddleFoot = 0;
-  say(text: string, tone: 'gold' | 'bad' | 'good' | 'plain' = 'plain', seconds = 1.8, small = ''): void {
+  private riddleFoot = 0; private peeking = false;
+  say(text: string, tone: 'gold' | 'bad' | 'good' | 'plain' = 'plain', seconds = 1.8, small = '', low = false): void {
     this.banner.replaceChildren(h('b', null, text), small ? h('span', null, small) : '');
-    this.banner.className = 'hud-banner'; void this.banner.offsetWidth; this.banner.className = `hud-banner on ${tone}`; this.bannerTimer = seconds;
+    this.banner.className = 'hud-banner'; void this.banner.offsetWidth; this.banner.className = `hud-banner on ${tone}${low ? ' low' : ''}`; this.bannerTimer = seconds;
   }
   /** The boss gem flies from the middle of the picture to a counter at the top. */
   gem(): void {
@@ -75,7 +75,8 @@ export class Hud {
     if ((this.bannerTimer -= dt) < 0 && this.bannerTimer > -1) { this.banner.classList.remove('on'); this.bannerTimer = -2; }
     if ((this.hintTimer -= dt) < 0 && this.hintTimer > -1) { this.hint.classList.remove('on'); this.hintTimer = -2; }
     this.shownSize += (me.size - this.shownSize) * Math.min(1, dt * 14);
-    const now = view.time; let used = 0, cards = 0, tries = 0;
+    const now = view.time; let used = 0, cards = 0, tries = 0, peek = false;
+    const small = innerWidth < 640 || innerHeight <= 460, foot = !small ? 0 : innerWidth < 640 ? 142 : 134;
     for (let i = 0; i < r.snakes.length && used < LABELS; i++) {
       if (!view.snakes.shown[i]) continue;
       const s = r.snakes[i]!; if (s.kind === 'boss' || s.kind === 'minion') continue;
@@ -88,6 +89,10 @@ export class Hud {
         // Two answers in the same place: the later one steps aside, away from the nearer edge.
         for (let k = 0; k < cards; k++) if (Math.abs(this.cardX[k]! - p.x) < 98 && Math.abs(this.cardY[k]! - p.y) < 80) { p.x = this.cardX[k]! + (this.cardX[k]! > innerWidth / 2 ? -104 : 104); if (p.x < 50 || p.x > right) { p.x = this.cardX[k]!; p.y = this.cardY[k]! + 84; } k = -1; if (++tries > 6) break; }
         this.cardX[cards] = p.x; this.cardY[cards] = p.y; cards++;
+      }
+      else if (i !== meId && s.size >= me.size * 1.05 && p.y < foot + 26) { // a bigger snake behind the panels: they turn glassy and its label moves below them
+        const side = p.x < 160 || p.x > innerWidth - 112; if (side && p.y > -40) peek = true;
+        p.y = Math.max(p.y, side ? foot + 26 : 104);
       }
       used++;
       l.el.style.transform = `translate(${p.x.toFixed(1)}px,${p.y.toFixed(1)}px) translate(-50%,-100%)`;
@@ -104,6 +109,7 @@ export class Hud {
       if (l.kind !== cls || fresh) { l.kind = cls; l.el.className = cls; l.name.textContent = i === meId ? '' : s.name; }
       const t = shortNumber(s.size * r.scale); if (t !== l.text) { l.text = t; l.size.textContent = t; }
     }
+    if (peek !== this.peeking) { this.peeking = peek; this.root.classList.toggle('peek', peek); }
     for (let i = used; i < LABELS; i++) { const l = this.labels[i]!; if (l.id !== -1) { l.id = -1; l.kind = ''; l.text = ''; l.el.style.display = 'none'; } }
 
     // arrows at the edge: bigger snakes just outside the picture that are coming this way
