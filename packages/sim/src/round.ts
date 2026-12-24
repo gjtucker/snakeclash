@@ -718,10 +718,11 @@ export class Round {
       }
     }
     const m = Math.abs(best);
-    a.winding = clamp((m - COIL.windingToShow) / (COIL.windingToClose - COIL.windingToShow), 0, 1);
+    const crown = this.cfg.mode === 'crown', shut = crown ? COIL.windingToCloseArena : COIL.windingToClose, show = crown ? COIL.windingToShowArena : COIL.windingToShow;
+    a.winding = clamp((m - show) / (shut - show), 0, 1);
     a.windingTarget = a.winding > 0 ? who : -1;
-    if (who >= 0 && a.kind === 'player' && a.winding > COIL.snareFrom && this.snakes[who]!.kind === 'bot') this.snakes[who]!.snare = 0.3;
-    if (m < COIL.windingToClose || who < 0) return;
+    if (!crown && who >= 0 && a.kind === 'player' && a.winding > COIL.snareFrom && this.snakes[who]!.kind === 'bot') this.snakes[who]!.snare = 0.3;
+    if (m < shut || who < 0) return;
     const b = this.snakes[who]!;
     this.releaseCoil(b, 'coilEnd');
     a.coilTarget = who; b.coiledBy = a.id; b.strain = 0;

@@ -15,7 +15,8 @@
 
 ## Boss fights
 - Weak points stay open until bitten or until rage, so a missed bite is not a lost turn.
-- A bite is always exactly 10% of your size. I tried a bonus for bites in a row and took it out: it broke that rule. Three clean bites in a row still get a cheer.
+- A bite is always exactly 10% of your size. Skill pays in time instead: after an attack that did not touch you, the boss rests 3.4 seconds longer and every spot you bite glows once more. From half the boss's size, simulated players win 88% of fights without a hit and 10% with the usual four.
+- Bosses rest for different lengths (`rest` in `bosses.ts`) to even out attacks that are harder to read. A thorned boss pricks for 2% instead of 8%, or its fights were lost before they began.
 - A closed coil around the boss's head stuns it and opens every weak point. It has a long cooldown.
 - The first boss is gentler than the rest.
 - Lava pools are wider than the boss's own body, otherwise nobody would ever see them.
@@ -33,3 +34,10 @@
 ## Presentation
 - Entrances, poses, devour effects and crowns only change drawing. The sim never knows, so nothing can be bought that helps.
 - Toasts for achievements won in a round became cards on the results page, because they covered the coins.
+
+## After the reviews
+- Bots leave people alone for the first 11 seconds of a solo round, bigger snakes start out of sight, and two small ones start in plain view.
+- Crown Arena keeps itself close: growth slows far above the room's middle size and speeds up below it, a heavy King drops food, and people come back near the middle size. Before this, one snake wore the crown for 70% to 99% of a round.
+- In solo rounds the King pulls food from further away, but a bot King grows slower, so the crown keeps moving.
+- A coil closes earlier in solo rounds than online. The server decides when a coil closes, so on a slow line each one is a jolt; the easier coil more than doubled those.
+- Skins from 40 gems ask before they are bought.
