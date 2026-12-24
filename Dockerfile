@@ -14,7 +14,7 @@ COPY . .
 RUN npm run build
 
 FROM node:22-alpine
-ENV NODE_ENV=production PORT=8787 DATA_DIR=/data
+ENV NODE_ENV=production HOST=0.0.0.0 PORT=8787 DATA_DIR=/data
 WORKDIR /app
 COPY --from=build /src/dist/server dist/server
 COPY --from=build /src/dist/client dist/client

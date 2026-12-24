@@ -119,7 +119,7 @@ The plan allows three rounds, so these are listed apart. New critics, the same i
 - Besides the four things the plan allows, the server file holds a hash of the delete secret. Without it, anyone could delete anyone's record.
 - People can still team up online with fresh ids. Stopping that needs per-address limits in front of the server.
 - One server process, rooms in memory: a restart ends running rounds.
-- The Docker image was never built, because there is no Docker here.
+- The Docker image was built and run once here: healthy, solo and online rounds played from it in Chrome, scores kept after a restart. The build got this machine's proxy certificate as its only addition. It has not run on a real host.
 - Menus cannot be steered with a gamepad, only rounds can.
 - Milestones overlapped instead of running strictly one after the other.
 
