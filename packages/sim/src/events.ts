@@ -1,7 +1,7 @@
 export type EventType =
   | 'phase' | 'eat' | 'golden' | 'goldenSpawn' | 'devour' | 'bite' | 'bump' | 'clash' | 'near' | 'dash' | 'crown' | 'spawn'
   | 'coilStart' | 'coilClose' | 'coilDrain' | 'coilBreak' | 'coilEnd' | 'shield' | 'puff' | 'geyser' | 'vent'
-  | 'riddle' | 'riddleWave' | 'riddleRight' | 'riddleWrong' | 'riddleGone' | 'cake'
+  | 'cake'
   | 'bossEnter' | 'bossWarn' | 'bossAttack' | 'bossOpen' | 'bossBite' | 'bossCrack' | 'bossHit' | 'bossRage' | 'bossStun' | 'bossReady' | 'bossDevour' | 'bossSplit'
   | 'hazard' | 'win' | 'lose' | 'finish';
 

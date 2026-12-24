@@ -48,10 +48,6 @@ export type UnlockRule =
   | { kind: 'monument'; biome: BiomeId; stage: number }
   | { kind: 'tier'; tier: TierId };
 
-export type RiddleLevel = 1 | 2 | 3;
-/** `answers[0]` is always the correct one in the data; the game shuffles. Each answer is an icon id from ANSWER_ICONS. */
-export interface RiddleDef { id: string; level: RiddleLevel; text: string; answers: string[] }
 /** `svg` is the inside of a 48x48 viewBox drawing, flat colors, no text elements. */
-export interface AnswerIcon { id: string; word: string; svg: string }
 
 export interface AchievementDef { id: string; name: string; line: string; group: 'skill' | 'explore' | 'silly'; stat: string; goal: number }

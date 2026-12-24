@@ -1,4 +1,4 @@
-import { ACHIEVEMENTS, BIOMES, BOT_NAMES, GAME_TITLE, MODIFIERS, RIDDLES, SKINS, ARENA, ECONOMY, skinForId, type BoosterId, type ModifierId, type RiddleLevel } from '@snake/content';
+import { ACHIEVEMENTS, BIOMES, BOT_NAMES, GAME_TITLE, MODIFIERS, SKINS, ARENA, ECONOMY, skinForId, type BoosterId, type ModifierId } from '@snake/content';
 import { Rng, wordName, type Outcome, type Round, type RoundConfig } from '@snake/sim';
 import type { GameAudio, SfxId, SfxOptions } from '../audio/index.ts';
 import { GameView } from '../render/view.ts';
@@ -9,7 +9,7 @@ import { Hud, setMapColors } from '../ui/hud.ts';
 import { h } from '../ui/dom.ts';
 import { icon } from '../ui/icons.ts';
 import { Input } from '../game/input.ts';
-import { Session, type RiddlePick } from '../game/session.ts';
+import { Session } from '../game/session.ts';
 import { applyRound, checkAchievements, modsFor, playerLevel, type Progress, type RoundResult } from '../game/progress.ts';
 import { home, title } from './home.ts';
 import { results, type ResultsInput } from './results.ts';
@@ -117,34 +117,25 @@ export class App {
   private nearest(x: number, y: number): number { const r = this.view.round!, v = this.view, p = { x: 0, y: 0, ok: true }; let best = -1, d = 60 * 60; for (let i = 0; i < r.snakes.length; i++) { if (!v.snakes.shown[i]) continue; v.project(v.snakes.headX[i]!, 0.8, v.snakes.headZ[i]!, p); const q = (p.x - x) ** 2 + (p.y - y) ** 2; if (q < d) { d = q; best = i; } } return best; }
 
   // ---------------------------------------------------------------- rounds
-  private riddle(rng: Rng): RiddlePick | null {
-    if (!this.save.settings.riddles) return null;
-    const solved = this.p.stats.riddles, roll = rng.next(), level: RiddleLevel = solved < 4 ? (roll < 0.8 ? 1 : 2) : solved < 14 ? (roll < 0.4 ? 1 : roll < 0.85 ? 2 : 3) : roll < 0.2 ? 1 : roll < 0.6 ? 2 : 3;
-    const pool = RIDDLES.filter((r) => r.level === level); let left = pool.filter((r) => !this.p.riddles.used.includes(r.id));
-    if (!left.length) { const ids = new Set(pool.map((r) => r.id)); this.p.riddles.used = this.p.riddles.used.filter((id) => !ids.has(id)); left = pool; }
-    const def = rng.pick(left), order = def.answers.map((_, i) => i); for (let i = order.length - 1; i > 0; i--) { const j = rng.int(i + 1); [order[i], order[j]] = [order[j]!, order[i]!]; }
-    return { def, order };
-  }
   /** The skins bots wear: everything handmade, starters most often. */
   static readonly BOT_SKINS = [...SKINS.filter((s) => s.tier === 'starter' || s.tier === 'easy' || s.tier === 'rare').flatMap((s) => [s.id, s.id]), ...SKINS.filter((s) => s.tier !== 'starter').map((s) => s.id)];
   play(o: StartOptions = {}): void {
-    const p = this.p, seed = o.seed ?? (crypto.getRandomValues(new Uint32Array(1))[0]! >>> 0), world = o.world ?? p.picked, has = (b: BoosterId): boolean => o.boosters?.includes(b) ?? false, rng = new Rng(seed ^ 0x5bd1e995);
+    const p = this.p, seed = o.seed ?? (crypto.getRandomValues(new Uint32Array(1))[0]! >>> 0), world = o.world ?? p.picked, has = (b: BoosterId): boolean => o.boosters?.includes(b) ?? false;
     if (o.boosters?.length) { p.boosters -= o.boosters.length; this.changed(); }
-    const rematch = o.rematchAt !== undefined, riddle = rematch ? null : this.riddle(rng), mods = modsFor(p);
+    const mods = modsFor(p);
     this.closeRound(); this.mode = 'round'; while (this.stack.length) this.drop(this.stack.pop()!);
     this.hud.root.style.display = ''; this.previews.pause();
     const cfg: RoundConfig = { seed, world, mode: 'solo', players: [{ name: this.name, skin: p.skin, mods, headStart: has('head'), frenzy: has('frenzy'), lure: has('lure'), pilot: o.pilot }], botNames: BOT_NAMES, botSkins: App.BOT_SKINS, relaxed: this.save.settings.relaxed, intro: !p.introDone, bossAt: o.rematchAt ?? (o.rel === undefined ? undefined : o.rel * bossRelative(world)), biome: o.biome, arenaSeconds: o.arenaSeconds, boss: o.boss, modifier: o.modifier };
     if (has('shield')) mods.shield = 1;
-    const s = new Session({ view: this.view, hud: this.hud, audio: this.audio, input: this.input, buzz: this.buzz }, cfg, riddle, (out, r) => this.finish(out, r, s, o, seed));
+    const s = new Session({ view: this.view, hud: this.hud, audio: this.audio, input: this.input, buzz: this.buzz }, cfg, (out, r) => this.finish(out, r, s, o, seed));
     this.session = s; s.teach = this.p.stats.rounds < 3; s.first = this.p.stats.rounds === 0; this.resize(); this.dressPlayers(); this.view.perform('enter', 0);
   }
   private finish(out: Outcome, r: Round, s: Session, o: StartOptions, seed: number): void {
     const rematch = o.rematchAt !== undefined;
-    if (s.riddle && out.riddle !== 'none') this.p.riddles.used.push(s.riddle.def.id);
     const cakes = (r.cakes[0] ?? 0), res = applyRound(this.p, r.world, out, cakes, s.tally, r.scale, this.today, rematch), people = this.people(r);
     this.playedSince += out.seconds; this.store.save(); this.last = { opts: o, seed, result: res, people };
     this.mode = 'after'; this.drewAfter = false; this.input.enabled = false; this.hud.root.style.display = 'none';
-    const input: ResultsInput = { result: res, people, wrongRiddle: s.riddle && out.riddle === 'wrong' ? s.riddle.def : null, rematchAt: !out.win && !rematch && out.gateSize > 0 ? out.gateSize : null };
+    const input: ResultsInput = { result: res, people, rematchAt: !out.win && !rematch && out.gateSize > 0 ? out.gateSize : null };
     const go = (): void => { this.show((a) => results(a, input)); if (res.newAchievements.length) this.sfx('unlock'); };
     if (out.win) warp(this, res, go); else go();
   }
@@ -195,7 +186,7 @@ export class App {
   async playArenaAlone(o: StartOptions = {}): Promise<void> {
     const m = await import('./online.ts'), seed = o.seed ?? (crypto.getRandomValues(new Uint32Array(1))[0]! >>> 0); this.closeRound(); this.mode = 'round'; while (this.stack.length) this.drop(this.stack.pop()!); this.previews.pause(); this.hud.root.style.display = '';
     const cfg: RoundConfig = { seed, world: 1, mode: 'crown', players: [{ name: this.name, skin: this.p.skin, pilot: o.pilot }], botNames: BOT_NAMES, botSkins: App.BOT_SKINS, biome: seed % BIOMES.length, relaxed: this.save.settings.relaxed, arenaSeconds: o.arenaSeconds };
-    this.session = new Session({ view: this.view, hud: this.hud, audio: this.audio, input: this.input, buzz: this.buzz }, cfg, null, (_out, r) => {
+    this.session = new Session({ view: this.view, hud: this.hud, audio: this.audio, input: this.input, buzz: this.buzz }, cfg, (_out, r) => {
       const who = this.people(r), rows = r.snakes.filter((s) => s.kind === 'bot' || s.kind === 'player').map((s) => { const p = who.find((x) => x.id === s.id)!; return { name: p.name, bot: p.bot, you: p.me, crown: s.crownTime, best: s.peak, skin: s.skin, avatar: p.avatar, level: p.level, recordBest: Math.max(p.best, s.peak), recordCrown: Math.max(p.crown, s.crownTime) }; }).sort((a, b) => b.crown - a.crown || b.best - a.best);
       const place = rows.findIndex((x) => x.you) + 1, e = { rows, place, coins: place <= 3 ? ECONOMY.winCoins : ECONOMY.lossCoins, nextAt: 0 }, paid = m.payArena(this.p, e, o.arenaSeconds ?? ARENA.crownSeconds, this.today); this.arenaOver((a) => m.arenaResults(a, e, paid, true));
     });

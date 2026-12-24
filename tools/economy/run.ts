@@ -4,7 +4,7 @@ import { PACKS, SKINS, TIERS, vipSkin, type Outcome } from './deps.ts';
 import { applyRound, buyMonument, buyPack, buySkin, claimDaily, modsFor, monumentPrice, newProgress, newTally, spendCakes, bestTier, type Progress } from '../../apps/client/src/game/progress.ts';
 import { Rng, arenaScale, bossRelative, neededPower, packCost } from '../../packages/sim/src/index.ts';
 
-interface Cell { reach: number; lq: number[]; death: number; frac: number[]; riddle: number }
+interface Cell { reach: number; lq: number[]; death: number; frac: number[]; /** average per round, at most one */ cakes: number }
 interface Model { skills: number[]; worlds: number[]; ratios: number[]; qs: number[]; parts: { arena: Cell[][]; boss: { win: number; sec: number }[] }[] }
 const M = JSON.parse(readFileSync(new URL('./model.json', import.meta.url), 'utf8')) as Model;
 const MENU = 14, HOURS_PER_DAY = 1;
@@ -16,7 +16,7 @@ function play(g: Rng, k: number, p: Progress): { o: Outcome; cakes: number } {
   const [i, a] = spot(LW, Math.log(need + 0.001)), [j, b] = spot(LR, Math.log(power / need));
   // Draw from one of the measured cells around this point, then shift for the part between them.
   const wi = g.next() < a ? i + 1 : i, rj = g.next() < b ? j + 1 : j, c = part.arena[wi]![rj]!, beyond = Math.max(0, Math.log(power / need) - LR[LR.length - 1]!) + Math.min(0, Math.log(power / need) - LR[0]!);
-  const cakes = g.next() < c.riddle ? 1 : 0, base = { bossStart: B, crownSeconds: 8, kills: 2, coils: 0.5, riddle: 'none' as const, goldens: 0, bites: 5, hits: 2, by: 0 };
+  const cakes = g.next() < c.cakes ? 1 : 0, base = { bossStart: B, crownSeconds: 8, kills: 2, coils: 0.5, goldens: 0, bites: 5, hits: 2, by: 0 };
   if (g.next() > c.reach || !c.lq.length) { const f = (c.frac.length ? g.pick(c.frac) : 0.2) * Math.exp(beyond), sec = c.death; return { cakes, o: { ...base, win: false, reason: 'devoured', q: 0, gateSize: 0, bossLeft: B, peak: f * B, arenaSeconds: sec, seconds: sec } }; }
   const q = Math.exp(g.pick(c.lq) + beyond), [qi, t] = spot(M.qs, q), wa = part.boss[qi]!, wb = part.boss[qi + 1]!, win = g.next() < wa.win + (wb.win - wa.win) * t, sec = 90 + wa.sec + (wb.sec - wa.sec) * t;
   return { cakes, o: { ...base, win, reason: win ? 'won' : 'timeout', q, gateSize: q * B, bossLeft: win ? 0 : B * 0.7, peak: q * B, arenaSeconds: 90, seconds: sec } };

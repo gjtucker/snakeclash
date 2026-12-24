@@ -22,7 +22,7 @@ Eat what is smaller. Bite tails of what is bigger. Circle around a snake to trap
 | `npm run dev` | Client and server together |
 | `npm run build`, `npm start` | Production build, then serve game and online play on port 8787 |
 | `npm run build:single` | `dist/snake-clash.html` |
-| `npm run verify` | Types, lint, unit tests, determinism, economy targets, skins, riddles |
+| `npm run verify` | Types, lint, unit tests, determinism, economy targets, skins |
 | `npm run playtest` | Plays real rounds in Chrome and checks every screen. Needs `npm run build:single` first for the one-file part |
 
 ## On a tablet or phone at home

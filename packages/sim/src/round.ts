@@ -1,5 +1,5 @@
 import {
-  ARENA, BIOMES, BOOSTER, BOT, BOSS, BOSSES, COIL, CONTACT, CROWN, DT, FOOD, RELAXED, RIDDLE, SNAKE, WORLD,
+  ARENA, BIOMES, BOOSTER, BOT, BOSS, BOSSES, COIL, CONTACT, CROWN, DT, ECONOMY, FOOD, RELAXED, SNAKE, WORLD,
   type BiomeDef, type BossDef, type BossId, type ModifierId,
 } from '@snake/content';
 import { PI, Rng, TAU, clamp, datan2, dcos, dsin, wrap } from './dmath.ts';
@@ -25,8 +25,6 @@ export interface RoundConfig {
   seed: number; world: number; mode: Mode; players: PlayerSetup[];
   bots?: number; botNames?: readonly string[]; botSkins?: readonly string[];
   biome?: number; boss?: BossId; modifier?: ModifierId;
-  /** answers are numbered 0..choices-1 */
-  riddle?: { choices: number; correct: number } | null;
   relaxed?: boolean;
   /** first ever round: fewer, gentler snakes and staged situations */
   intro?: boolean;
@@ -35,18 +33,16 @@ export interface RoundConfig {
   arenaSeconds?: number;
 }
 export type EndReason = 'won' | 'devoured' | 'beaten' | 'timeout' | 'finish';
-export type RiddleResult = 'none' | 'right' | 'wrong' | 'ignored';
 export interface Outcome {
   win: boolean; reason: EndReason; by: number;
   /** size at the gate / boss size; 0 if the boss was never met */
   q: number; gateSize: number; bossStart: number; bossLeft: number;
   peak: number; arenaSeconds: number; seconds: number; crownSeconds: number;
-  kills: number; coils: number; riddle: RiddleResult; goldens: number; bites: number; hits: number;
+  kills: number; coils: number; goldens: number; bites: number; hits: number;
 }
 
 const MAX_SEG = 4096;
 const tmp: Vec = { x: 0, y: 0 };
-export const WAVE_SLOTS = 4;
 export const MINION_SLOTS = 4;
 
 export class Round {
@@ -77,10 +73,6 @@ export class Round {
   gateSize = 0;
   arenaSeconds: number;
 
-  riddleAt = -1;
-  riddleState: 'idle' | 'reading' | 'wave' | 'hostile' | 'done' = 'idle';
-  riddleClock = 0;
-  riddleResult: RiddleResult = 'none';
   goldens = 0;
   bites = 0; hits = 0;
   /** cakes earned this round, per player */
@@ -91,7 +83,8 @@ export class Round {
   readonly segDist = new Float32Array(MAX_SEG);
   segN = 0;
 
-  readonly waveBase: number; readonly minionBase: number; readonly bossSlot: number;
+  /** players and bots come first; boss helpers and the boss after them */
+  readonly regulars: number; readonly minionBase: number; readonly bossSlot: number;
   private goldenNext = 0;
   private clusterTimer = 0;
   private introStep = 0;
@@ -119,8 +112,7 @@ export class Round {
     const bots = cfg.bots ?? (cfg.mode === 'crown' ? Math.max(0, ARENA.crownRoom - cfg.players.length) : cfg.intro ? 11 : ARENA.bots);
     const total = cfg.players.length + bots;
     for (let i = 0; i < total; i++) this.addSlot(i < cfg.players.length ? 'player' : 'bot');
-    this.waveBase = this.snakes.length;
-    for (let i = 0; i < WAVE_SLOTS; i++) this.addSlot('wave');
+    this.regulars = this.snakes.length;
     this.minionBase = this.snakes.length;
     for (let i = 0; i < MINION_SLOTS; i++) this.addSlot('minion');
     this.bossSlot = this.snakes.length;
@@ -158,7 +150,6 @@ export class Round {
       this.gateSize = cfg.bossAt; this.edge = ARENA.bossRadius; this.setPhase('gate');
       this.clock = ARENA.gateSeconds - 2.2;
     }
-    if (cfg.riddle && cfg.mode === 'solo') this.riddleAt = this.rng.range(RIDDLE.windowStart, RIDDLE.windowEnd);
     this.food.rebuild();
     this.rebuildBodies();
     this.updateCrown();
@@ -349,7 +340,6 @@ export class Round {
     this.stepZones();
     if (this.phase === 'arena') {
       this.stepSpawns();
-      if (this.riddleAt >= 0) this.stepRiddle();
       if (this.cfg.intro) this.stepIntro();
     }
     this.updateCrown();
@@ -422,8 +412,6 @@ export class Round {
   private openGate(): void {
     this.gateSize = this.snakes[0]!.size;
     for (let i = this.cfg.players.length; i < this.snakes.length; i++) { const s = this.snakes[i]!; if (s.alive) s.leaving = true; s.respawn = -1; }
-    if (this.riddleState === 'reading' || this.riddleState === 'wave') this.riddleResult = 'ignored';
-    this.riddleState = 'done';
     for (let i = 0; i < this.food.cap; i++) if (this.food.alive[i] && this.food.pull[i] !== 0) this.food.remove(i);
     this.zones.length = 0;
     for (const s of this.snakes) this.releaseCoil(s, 'coilEnd');
@@ -446,7 +434,7 @@ export class Round {
 
   private finishCrown(): void {
     let best = 0;
-    for (let i = 1; i < this.waveBase; i++) if (this.snakes[i]!.crownTime > this.snakes[best]!.crownTime) best = i;
+    for (let i = 1; i < this.regulars; i++) if (this.snakes[i]!.crownTime > this.snakes[best]!.crownTime) best = i;
     this.end(best === 0, 'finish', best);
   }
 
@@ -457,7 +445,7 @@ export class Round {
       win, reason, by, q: met ? this.gateSize / this.bossRel : 0, gateSize: this.gateSize, bossStart: this.bossRel,
       bossLeft: win ? 0 : this.boss ? this.boss.snake.size : this.bossRel, peak: p.peak,
       arenaSeconds: Math.min(this.played, this.arenaSeconds), seconds: this.played, crownSeconds: p.crownTime,
-      kills: p.kills, coils: p.coils, riddle: this.riddleResult, goldens: this.goldens, bites: this.bites, hits: this.hits,
+      kills: p.kills, coils: p.coils, goldens: this.goldens, bites: this.bites, hits: this.hits,
     };
     for (const s of this.snakes) this.releaseCoil(s, 'coilEnd');
     this.hazards.clear();
@@ -483,7 +471,7 @@ export class Round {
 
     const can = s.size >= SNAKE.dashMinSize * (s.startSize < 80 ? 0.4 : 1) && s.coilTarget < 0 && s.coiledBy < 0 && s.stun <= 0;
     const was = s.dashing;
-    s.dashing = s.wantDash && can && s.kind !== 'wave';
+    s.dashing = s.wantDash && can;
     if (s.dashing) {
       if (!was) this.events.add('dash', s.id, -1, s.x, s.y, s.size);
       if (this.phase === 'arena' || this.phase === 'boss') {
@@ -526,7 +514,6 @@ export class Round {
 
   private meets(a: Snake, b: Snake): boolean {
     if (a.coilTarget === b.id || b.coilTarget === a.id || b.leaving) return false;
-    if (a.kind === 'wave' || b.kind === 'wave') return (a.kind === 'player' || b.kind === 'player') && this.phase === 'arena';
     if (b.kind === 'minion' || a.kind === 'minion') return a.kind === 'player' || b.kind === 'player';
     return true;
   }
@@ -561,9 +548,6 @@ export class Round {
   private headToHead(a: Snake, b: Snake): void {
     if (b.kind === 'boss') { this.boss?.touch(this, a, 0, b.x, b.y); return; }
     if (this.phase === 'countdown' || this.phase === 'over') return;
-    if (this.eatWave(a, b) || this.eatWave(b, a)) return;
-    if (a.kind === 'wave') { this.nip(a, b); return; }
-    if (b.kind === 'wave') { this.nip(b, a); return; }
     if (a.spawnProtect > 0 || b.spawnProtect > 0) { this.pushApart(a, b); return; }
     const big = a.size >= b.size ? a : b, small = big === a ? b : a;
     if (big.size >= small.size * CONTACT.devourRatio) { this.devour(big, small); return; }
@@ -591,9 +575,8 @@ export class Round {
   private headToBody(h: Snake, b: Snake, dist: number, bx: number, by: number, over: number): void {
     if (b.kind === 'boss') { this.boss?.touch(this, h, dist, bx, by); return; }
     if (this.phase === 'countdown' || this.phase === 'over') return;
-    if (this.eatWave(h, b)) return;
     if (b.kind === 'minion') { this.devour(h, b); return; }
-    if (h.kind === 'minion' || h.kind === 'wave') { this.nip(h, b); return; }
+    if (h.kind === 'minion') { this.nip(h, b); return; }
     let nx = h.x - bx, ny = h.y - by; const d = Math.sqrt(nx * nx + ny * ny) || 1; nx /= d; ny /= d;
     if (h.size > b.size && b.spawnProtect <= 0) {
       if (b.biteProtect > 0) return;
@@ -613,15 +596,15 @@ export class Round {
     this.events.add('bump', h.id, b.id, bx, by, h.size);
   }
 
-  /** Angry little ones (boss helpers, a fooled riddle wave) take one bite and are gone. They never end a round. */
+  /** The boss's little helpers take one bite and are gone. They never end a round. */
   private nip(h: Snake, b: Snake): void {
-    const share = h.kind === 'wave' ? 0.1 : 0.03;
+    const share = 0.03; // of your size
     if (b.bumpProtect <= 0 && b.spawnProtect <= 0) {
       this.shrink(b, share); b.hurtFlash = 0.4; b.bumpProtect = 0.8;
-      if (h.kind === 'minion') this.hits++;
+      this.hits++;
       this.events.add('bossHit', h.id, b.id, h.x, h.y, b.size * share, 9);
     }
-    if (h.kind === 'wave') { h.leaving = true; h.hostile = false; } else this.killSnake(h, null);
+    this.killSnake(h, null);
   }
 
   private bite(h: Snake, b: Snake, dist: number): void {
@@ -719,7 +702,7 @@ export class Round {
       for (let j = g.first[c + r * g.size]!; j >= 0; j = g.next[j]!) {
         if (this.segDist[j] !== 0) continue;
         const o = this.segSnake[j]!, b = this.snakes[o]!;
-        if (o === a.id || b.kind === 'wave' || b.kind === 'minion' || b.coiledBy >= 0 || b.coilTarget === a.id || b.leaving || b.spawnProtect > 0) continue;
+        if (o === a.id || b.kind === 'minion' || b.coiledBy >= 0 || b.coilTarget === a.id || b.leaving || b.spawnProtect > 0) continue;
         if (b.kind === 'boss' && a.kind !== 'player') continue;
         const w = this.windingAround(a, b.x, b.y, COIL.reach + b.radius);
         if (Math.abs(w) > Math.abs(best)) { best = w; who = o; }
@@ -804,7 +787,7 @@ export class Round {
     for (let i = 0; i < f.cap; i++) if (f.alive[i]) f.age[i]! += DT;
     f.rebuild();
     if (this.phase === 'arena' || this.phase === 'gate') {
-      for (let i = 0; i < this.waveBase; i++) { const s = this.snakes[i]!; if (s.alive && s.presence > 0.8 && !s.leaving) this.reachFood(s); }
+      for (let i = 0; i < this.regulars; i++) { const s = this.snakes[i]!; if (s.alive && s.presence > 0.8 && !s.leaving) this.reachFood(s); }
     }
     for (let i = 0; i < f.cap; i++) {
       const p = f.pull[i]!;
@@ -839,7 +822,7 @@ export class Round {
     if (golden) {
       if (s.player === 0) this.goldens++;
       this.events.add('golden', s.id, -1, f.x[i]!, f.y[i]!, g);
-      if (s.player >= 0 && !this.cfg.riddle && this.cfg.mode === 'solo') { this.cakes[s.player]!++; this.events.add('cake', s.id, -1, s.x, s.y, 1); }
+      if (s.player >= 0 && this.cfg.mode === 'solo' && this.cakes[s.player]! < ECONOMY.roundCakes) { this.cakes[s.player]!++; this.events.add('cake', s.id, -1, s.x, s.y, 1); }
     } else this.events.add('eat', s.id, f.kind[i]!, f.x[i]!, f.y[i]!, g, s.combo);
     f.remove(i);
   }
@@ -868,7 +851,7 @@ export class Round {
         z.timer = 11; this.burstFood(z.x, z.y, 9, FOOD.clusterValue, z.r + 1.5, FoodKind.hot);
         this.events.add('geyser', -1, -1, z.x, z.y, z.r);
       } else if (z.kind === 'puff' && z.timer <= 0) {
-        for (let k = 0; k < this.waveBase; k++) {
+        for (let k = 0; k < this.regulars; k++) {
           const s = this.snakes[k]!; if (!s.alive) continue;
           const dx = s.x - z.x, dy = s.y - z.y, rr = z.r * 0.7 + s.radius;
           if (dx * dx + dy * dy < rr * rr) { z.timer = 13; this.burstFood(z.x, z.y, 9, FOOD.clusterValue, z.r + 1.4, FoodKind.hot); this.events.add('puff', s.id, -1, z.x, z.y, z.r); break; }
@@ -897,7 +880,7 @@ export class Round {
   private balanceArena(): void {
     if (this.tick % 15 !== 0) return;
     let n = 0;
-    for (let i = 0; i < this.waveBase; i++) {
+    for (let i = 0; i < this.regulars; i++) {
       const s = this.snakes[i]!; if (!s.alive || s.leaving) continue;
       let j = n++; while (j > 0 && this.sizes[j - 1]! > s.size) { this.sizes[j] = this.sizes[j - 1]!; j--; }
       this.sizes[j] = s.size;
@@ -917,75 +900,12 @@ export class Round {
     let king = this.kingId >= 0 ? this.snakes[this.kingId]! : null;
     if (king && (!king.alive || king.leaving)) { king = null; this.kingId = -1; }
     let top: Snake | null = null;
-    for (let i = 0; i < this.waveBase; i++) { const s = this.snakes[i]!; if (s.alive && !s.leaving && (!top || s.size > top.size)) top = s; }
+    for (let i = 0; i < this.regulars; i++) { const s = this.snakes[i]!; if (s.alive && !s.leaving && (!top || s.size > top.size)) top = s; }
     if (top && top !== king && (!king || top.size >= king.size * CROWN.takeRatio)) {
       const old = this.kingId;
       this.kingId = top.id;
       if (this.tick > 0) this.events.add('crown', top.id, old, top.x, top.y, top.size);
     }
     if (this.kingId >= 0 && this.phase === 'arena') this.snakes[this.kingId]!.crownTime += DT;
-  }
-
-  // ---------------------------------------------------------------- riddle waves
-
-  private stepRiddle(): void {
-    const r = this.cfg.riddle!, p = this.snakes[0]!;
-    if (this.riddleState === 'done') return;
-    this.riddleClock += DT;
-    switch (this.riddleState) {
-      case 'idle':
-        if (this.clock < this.riddleAt) return;
-        this.riddleState = 'reading'; this.riddleClock = 0; this.events.add('riddle'); break;
-      case 'reading':
-        if (this.riddleClock < RIDDLE.readSeconds * 0.45) return;
-        this.riddleState = 'wave';
-        for (let i = 0; i < r.choices; i++) {
-          const s = this.snakes[this.waveBase + i]!;
-          const a = p.heading + ((i + 0.5) / r.choices - 0.5) * 3.4;
-          let x = p.x + dcos(a) * 21, y = p.y + dsin(a) * 21;
-          const d = Math.sqrt(x * x + y * y), lim = this.edge - 5;
-          if (d > lim) { x *= lim / d; y *= lim / d; }
-          this.gen[s.id]!++;
-          s.kind = 'wave'; s.alive = true; s.presence = 0; s.leaving = false; s.brain = 'wave'; s.hostile = false; s.answer = i;
-          s.name = ''; s.skin = 'wave'; s.mods = plainMods(); s.speedMul = 0.5; s.skill = 0.5; s.thinkAt = 0; s.hidden = false;
-          s.setSize(150, true); s.place(x, y, wrap(a + PI)); s.spawnProtect = 0;
-        }
-        this.events.add('riddleWave'); break;
-      case 'wave':
-        if (this.riddleClock > RIDDLE.readSeconds * 0.45 + RIDDLE.waveSeconds) { this.riddleResult = 'ignored'; this.leaveWave(); this.events.add('riddleGone'); }
-        break;
-      case 'hostile': if (this.riddleClock > RIDDLE.hostileSeconds) this.leaveWave(); break;
-    }
-  }
-  private leaveWave(): void {
-    this.riddleState = 'done';
-    for (let i = 0; i < WAVE_SLOTS; i++) { const s = this.snakes[this.waveBase + i]!; if (s.alive) s.leaving = true; }
-  }
-  /** Any touch by the player's head picks that answer. */
-  private eatWave(h: Snake, w: Snake): boolean {
-    if (w.kind !== 'wave' || w.hostile) return false;
-    if (this.riddleState !== 'wave') return true;
-    if (h.player !== 0) return true;
-    const right = w.answer === this.cfg.riddle!.correct;
-    this.riddleResult = right ? 'right' : 'wrong';
-    if (right) {
-      for (let i = 0; i < WAVE_SLOTS; i++) {
-        const s = this.snakes[this.waveBase + i]!; if (!s.alive) continue;
-        this.spill(s, 0, s.length, 42, 90 + i * 30); s.alive = false; s.respawn = -1;
-      }
-      this.cakes[0]!++;
-      this.riddleState = 'done';
-      this.events.add('riddleRight', h.id, w.id, w.x, w.y, 1);
-      this.events.add('cake', h.id, -1, h.x, h.y, 1);
-    } else {
-      w.alive = false; w.respawn = -1;
-      for (let i = 0; i < WAVE_SLOTS; i++) {
-        const s = this.snakes[this.waveBase + i]!; if (!s.alive) continue;
-        s.hostile = true; s.skin = 'wave-angry'; s.speedMul = 0.86; s.setSize(h.size * 1.15); s.spawnProtect = 0.8;
-      }
-      this.riddleState = 'hostile'; this.riddleClock = 0;
-      this.events.add('riddleWrong', h.id, w.id, w.x, w.y);
-    }
-    return true;
   }
 }

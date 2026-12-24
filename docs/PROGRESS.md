@@ -1,6 +1,6 @@
 # Progress
 
-All milestones are built, and the three review rounds the plan allows are used up. The last scores are below five of the six marks: see `RELEASE.md`. Problems found in round 3 were worked on afterwards, but no critic has seen the result.
+All milestones are built. The three review rounds the plan allows ended below five of six marks; two extra reviews followed, and the last one misses only Stability, by half a point. Riddles were removed afterwards on request. See `RELEASE.md`.
 
 ## Milestones
 | | State |
@@ -12,7 +12,7 @@ All milestones are built, and the three review rounds the plan allows are used u
 | M4 The collection | Done |
 | M5 The show | Built. Its own critic review was skipped |
 | M6 Together | Done, 12-client test passes |
-| M7 Polish and release | Two polish passes and three reviews done; the review marks were not reached |
+| M7 Polish and release | Two polish passes and five reviews done; one mark not reached |
 
 ## Useful checks beyond `verify` and `playtest`
 - `npx tsx tools/loop.ts 100` rounds back to back, with memory.
@@ -22,5 +22,4 @@ All milestones are built, and the three review rounds the plan allows are used u
 
 ## Do next
 1. Play it with real people on real phones. Every balance number comes from a simulated pilot.
-2. A fresh review of the current build.
-3. The open points in `RELEASE.md`.
+2. The open points in `RELEASE.md`.

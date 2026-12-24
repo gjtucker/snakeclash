@@ -281,40 +281,6 @@ export const EFFECTS: Record<SfxId, Effect> = {
       v.drum('brush', 0.35, 0.03, 0.8);
     },
   },
-  riddle: {
-    prio: 3, gap: 0.8, max: 1, room: 0.35, duck: [0.6, 0.9],
-    make(v) {
-      // A raised eyebrow in four notes: tiptoe, tiptoe, hmmm?
-      v.note('uke', v.k(0, 55), 0.55);
-      v.note('uke', v.k(2, 55), 0.55, 0.15);
-      v.note('uke', v.k(4, 55), 0.55, 0.3);
-      v.drum('tick', 0.35, 0.15);
-      v.tone({ at: 0.46, f: v.hz(5, 55), to: v.hz(8, 55), bend: 0.3, dur: 0.6, g: 0.36, a: 0.04, hold: 0.3, wave: 'reed', lp: 1900, vib: [5.5, 22] });
-      v.note('glock', v.k(8, 67), 0.24, 0.74);
-    },
-  },
-  riddleRight: {
-    prio: 3, gap: 0.3, max: 1, room: 0.35, duck: [0.45, 0.7],
-    make(v) {
-      [0, 2, 4, 7].forEach((d, i) => {
-        v.note('marimba', v.k(d, 60), 0.6, i * 0.075);
-        v.note('glock', v.k(d, 72), 0.3, i * 0.075);
-      });
-      [7, 9, 11].forEach((d) => v.note('uke', v.k(d, 55), 0.36, 0.34));
-      v.note('glock', v.k(11, 72), 0.36, 0.36);
-      v.drum('clap', 0.4, 0.34);
-      v.drum('shaker', 0.5, 0.34);
-    },
-  },
-  riddleWrong: {
-    prio: 3, gap: 0.3, max: 1, room: 0.25, duck: [0.55, 0.5],
-    make(v) {
-      v.note('marimba', v.k(3, 55), 0.7);
-      v.note('marimba', v.k(1, 55), 0.7, 0.17);
-      v.tone({ f: v.hz(3, 55), dur: 0.16, g: 0.32, a: 0.015, hold: 0.08, wave: 'reed', lp: 2400 });
-      v.tone({ at: 0.17, f: v.hz(1, 55), to: v.hz(0, 55), bend: 0.36, dur: 0.42, g: 0.34, a: 0.02, hold: 0.2, wave: 'reed', lp: 2400, vib: [6.5, 45] });
-    },
-  },
   cake: {
     prio: 2, gap: 0.07, max: 3, room: 0.2,
     make(v, s) {

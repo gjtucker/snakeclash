@@ -20,13 +20,13 @@ const fail = (s: string): void => { failures.push(s); };
 
 /** longest sensible duration in seconds */
 const LONGEST: Partial<Record<SfxId, number>> = {
-  bossDevour: 4.5, bossRoar: 3, bossRage: 2.8, warp: 3.4, crown: 3, monument: 3, unlock: 2.4, golden: 2, goldenSpawn: 2.3, riddle: 2.2,
-  riddleRight: 2.2, bossReady: 2.2, devoured: 2.6, cakeSmash: 2.2, countDone: 2, go: 2, shield: 2.2, bossOpen: 2.2, bossStun: 2.4, buy: 1.6,
+  bossDevour: 4.5, bossRoar: 3, bossRage: 2.8, warp: 3.4, crown: 3, monument: 3, unlock: 2.4, golden: 2, goldenSpawn: 2.3,
+  bossReady: 2.2, devoured: 2.6, cakeSmash: 2.2, countDone: 2, go: 2, shield: 2.2, bossOpen: 2.2, bossStun: 2.4, buy: 1.6,
   geyser: 1.6, hazardThunder: 1.9, crownLost: 2, spawn: 1.8,
 };
 const MOODS: readonly MusicMood[] = ['home', 'calm', 'hunted', 'king', 'gate', 'boss', 'rage', 'victory', 'defeat'];
 const PICTURES: readonly string[] = ['bossRoar@1', 'eat', 'devour', 'crown', 'coilClose', 'bossRoar', 'bossDevour', 'cakeSmash', 'warp'];
-const WAVS: readonly string[] = ['eat', 'golden', 'devour', 'crown', 'coilClose', 'coilBreak', 'bossRoar', 'bossRage', 'bossDevour', 'cakeSmash', 'coin', 'warp', 'unlock', 'riddle', 'near', 'monument'];
+const WAVS: readonly string[] = ['eat', 'golden', 'devour', 'crown', 'coilClose', 'coilBreak', 'bossRoar', 'bossRage', 'bossDevour', 'cakeSmash', 'coin', 'warp', 'unlock', 'near', 'monument'];
 
 /** Theme notes on a beat that lie a half step above a chord tone sound like mistakes, except in passing. */
 function checkHarmony(): void {

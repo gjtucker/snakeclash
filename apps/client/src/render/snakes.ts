@@ -129,7 +129,7 @@ export class SnakeRenderer {
     // Who holds this snake's attention? The nearest head, else food, else the road.
     let lx = 0, ly = 0, fear = 0, near = 14 + s.radius * 3, hungry = 0;
     for (let i = 0; i < all.length; i++) {
-      const n = all[i]!; if (n === s || !n.alive || n.hidden || n.kind === 'wave') continue;
+      const n = all[i]!; if (n === s || !n.alive || n.hidden) continue;
       const dx = n.x - s.x, dy = n.y - s.y, d = Math.sqrt(dx * dx + dy * dy);
       if (d > near) continue;
       near = d; const a = wrap(Math.atan2(dy, dx) - s.heading);
@@ -139,7 +139,7 @@ export class SnakeRenderer {
     if (near > 9 && o.seesFood) { const t = o.seesFood(s); if (t) { const a = wrap(Math.atan2(t.y - s.y, t.x - s.x) - s.heading); lx = Math.sin(a); ly = 0.1; } }
     f.lookX += (lx - f.lookX) * k; f.lookY += (ly - f.lookY) * k;
     const caught = s.coiledBy >= 0, king = o.king === s.id;
-    f.browGoal = caught ? -1 : s.kind === 'boss' ? 0.9 : s.hostile ? 1 : fear > 0.35 ? -0.9 : hungry ? 0.8 : king ? 0.35 : 0;
+    f.browGoal = caught ? -1 : s.kind === 'boss' ? 0.9 : fear > 0.35 ? -0.9 : hungry ? 0.8 : king ? 0.35 : 0;
     f.smileGoal = caught || fear > 0.35 ? 0 : king ? 0.9 : 0.35;
     f.brow += (f.browGoal - f.brow) * k; f.smile += (f.smileGoal - f.smile) * k;
     f.jawGoal = caught ? 0.45 + 0.2 * Math.sin(o.time * 18) : hungry ? 0.75 : 0;

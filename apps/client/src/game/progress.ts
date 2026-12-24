@@ -9,12 +9,12 @@ import { WIND_PER_LEVEL } from '@snake/content';
 export interface PlayerStats {
   rounds: number; wins: number; bossKinds: number; cleanWins: number; underdogWins: number; giantWins: number; bossStuns: number; streak: number; bestStreak: number;
   coils: number; bigCoils: number; escapes: number; kills: number; bestKills: number; crowns: number; bestCrown: number; crownTime: number; bestCombo: number; nears: number;
-  riddles: number; wrongRiddles: number; bestWorld: number; capWins: number; biomeKinds: number; monumentStages: number; goldens: number; skins: number; vips: number;
+  bestWorld: number; capWins: number; biomeKinds: number; monumentStages: number; goldens: number; skins: number; vips: number;
   arenaRounds: number; arenaTop3: number; devoured: number; fastLosses: number; bumps: number; dashes: number; cakesUsed: number; bestGrit: number; outfits: number; boops: number; bestSize: number; seconds: number;
 }
 export const NEW_STATS: PlayerStats = {
   rounds: 0, wins: 0, bossKinds: 0, cleanWins: 0, underdogWins: 0, giantWins: 0, bossStuns: 0, streak: 0, bestStreak: 0, coils: 0, bigCoils: 0, escapes: 0, kills: 0, bestKills: 0, crowns: 0, bestCrown: 0, crownTime: 0, bestCombo: 0, nears: 0,
-  riddles: 0, wrongRiddles: 0, bestWorld: 1, capWins: 0, biomeKinds: 0, monumentStages: 0, goldens: 0, skins: 3, vips: 0, arenaRounds: 0, arenaTop3: 0, devoured: 0, fastLosses: 0, bumps: 0, dashes: 0, cakesUsed: 0, bestGrit: 0, outfits: 0, boops: 0, bestSize: 0, seconds: 0,
+  bestWorld: 1, capWins: 0, biomeKinds: 0, monumentStages: 0, goldens: 0, skins: 3, vips: 0, arenaRounds: 0, arenaTop3: 0, devoured: 0, fastLosses: 0, bumps: 0, dashes: 0, cakesUsed: 0, bestGrit: 0, outfits: 0, boops: 0, bestSize: 0, seconds: 0,
 };
 export interface RecordRow { value: number; world: number; day: string }
 export interface Progress {
@@ -26,7 +26,6 @@ export interface Progress {
   monuments: number[]; grit: number;
   daily: { next: number; last: string };
   stats: PlayerStats; achievements: string[]; bossMask: number; biomeMask: number; finished: boolean;
-  riddles: { used: string[] };
   records: { world: RecordRow[]; size: RecordRow[]; crown: RecordRow[] };
   introDone: boolean;
 }
@@ -35,7 +34,7 @@ export function newProgress(): Progress {
     coins: 0, gems: 0, cakes: 0, boosters: 0, packs: { appetite: 0, scales: 0, magnet: 0, wind: 0 }, world: 1, picked: 1,
     skins: SKINS.filter((s) => s.tier === 'starter').map((s) => s.id), favorites: [], skin: 'pip', trail: 'skin', blade: 'skin',
     monuments: BIOMES.map(() => 0), grit: 0, daily: { next: 0, last: '' }, stats: { ...NEW_STATS }, achievements: [], bossMask: 0, biomeMask: 0, finished: false,
-    riddles: { used: [] }, records: { world: [], size: [], crown: [] }, introDone: false,
+    records: { world: [], size: [], crown: [] }, introDone: false,
   };
 }
 
@@ -73,7 +72,6 @@ export function applyRound(p: Progress, world: number, o: Outcome, cakes: number
   p.biomeMask |= 1 << biomeIndex(world);
   if (!rematch) { s.rounds++; s.kills += o.kills; s.bestKills = Math.max(s.bestKills, o.kills); s.coils += o.coils; s.crownTime += o.crownSeconds; s.bestCrown = Math.max(s.bestCrown, o.crownSeconds); s.goldens += o.goldens; }
   s.seconds += o.seconds; s.bestGrit = Math.max(s.bestGrit, p.grit); s.bestWorld = Math.max(s.bestWorld, p.world); s.bestSize = Math.max(s.bestSize, o.peak * scale);
-  if (o.riddle === 'right') s.riddles++; if (o.riddle === 'wrong') s.wrongRiddles++;
   s.crowns += tally.crowns; s.bigCoils += tally.bigCoils; s.escapes += tally.escapes; s.nears += tally.nears; s.bumps += tally.bumps; s.dashes += tally.dashes; s.bestCombo = Math.max(s.bestCombo, tally.bestCombo); s.bossStuns += tally.bossStuns;
   if (o.win) pushRecord(p.records.world, { value: to, world, day }); pushRecord(p.records.size, { value: o.peak * scale, world, day }); if (o.crownSeconds >= 1) pushRecord(p.records.crown, { value: Math.round(o.crownSeconds), world, day });
   p.introDone = true;

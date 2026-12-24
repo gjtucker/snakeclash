@@ -5,7 +5,7 @@ export const TRAILS: readonly TrailDef[] = [
   { id: 'crumbs', name: 'Cookie Crumbs', line: 'Someone will sweep. Not you.', unlock: { kind: 'free' } },
   { id: 'dust', name: 'Workshop Dust', line: 'Soft little puffs of felt.', unlock: { kind: 'free' } },
   { id: 'gilt', name: 'Gilt Flecks', line: 'You wore the crown so long it flaked.', unlock: { kind: 'achievement', id: 'king60' } },
-  { id: 'notes', name: 'Hummed Tune', line: 'You know the answer, and the melody.', unlock: { kind: 'achievement', id: 'riddle10' } },
+  { id: 'notes', name: 'Hummed Tune', line: 'You found a rhythm. It stayed.', unlock: { kind: 'achievement', id: 'combo30' } },
   { id: 'confetti', name: 'Confetti', line: 'A party for one hundred. They were delicious.', unlock: { kind: 'achievement', id: 'kills100' } },
   { id: 'petals', name: 'Orchard Petals', line: 'Golden fruit, pink blossom.', unlock: { kind: 'achievement', id: 'golden25' } },
   { id: 'leaves', name: 'Lucky Leaves', line: 'Clover Court sends its regards.', unlock: { kind: 'monument', biome: 'clover', stage: 3 } },

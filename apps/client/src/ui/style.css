@@ -55,7 +55,7 @@ button { font: inherit; color: inherit; border: 0; background: none; padding: 0;
 .tag.danger b { color: #ffb3b0; } .tag.danger b::before { border-radius: 0; box-shadow: none; width: 15px; height: 14px; background: var(--danger); clip-path: polygon(50% 0, 100% 100%, 0 100%); outline: 0; filter: none; }
 .tag.food b { color: #c9f5de; } .tag.even b { color: #ffe3a1; } .tag.even b::before { background: var(--even); border-radius: 2px; transform: rotate(45deg) scale(.86); }
 .tag.me b { font-size: calc(22px * var(--fs)); } .tag.me b::before { display: none; }
-.tag.wave { background: var(--paper); border: 3px solid var(--ink); border-radius: 14px; padding: 4px 9px 5px; } .tag.wave svg { width: 40px; height: 40px; display: block; margin: 0 auto; } .tag.wave b { color: var(--ink); -webkit-text-stroke: 0; font-size: calc(16px * var(--fs)); } .tag.wave b::before { display: none; } .tag.wave.hostile { background: #ffb3a1; }
+
 .hud-banner { position: absolute; left: 50%; top: 24%; transform: translate(-50%, -20px) scale(.8); opacity: 0; text-align: center; transition: opacity .2s, transform .3s; width: 92vw; }
 .hud-banner.on { opacity: 1; transform: translate(-50%, 0); animation: bang .42s cubic-bezier(.2, 1.6, .4, 1); }
 .hud-banner b { display: block; font: 400 calc(clamp(30px, 7.5vw, 54px) * var(--fs))/1.05 var(--display); color: var(--paper); -webkit-text-stroke: 9px var(--ink); paint-order: stroke fill; }
@@ -63,9 +63,7 @@ button { font: inherit; color: inherit; border: 0; background: none; padding: 0;
 .hud-banner.gold b { color: var(--gold); } .hud-banner.bad b { color: #ff8d78; } .hud-banner.good b { color: #a8f0cb; }
 .hud-hint { position: absolute; left: 50%; bottom: calc(136px + var(--sab)); transform: translate(-50%, 12px); opacity: 0; transition: opacity .25s, transform .25s; background: var(--paper); border: 3px solid var(--ink); border-radius: 16px; padding: 9px 16px; font-weight: 800; font-size: calc(16px * var(--fs)); max-width: 86vw; text-align: center; box-shadow: 0 4px 0 var(--ink); }
 .hud-hint.on { opacity: 1; transform: translate(-50%, 0); }
-.hud-riddle { position: absolute; left: 50%; top: calc(84px + var(--sat)); transform: translateX(-50%); width: min(90vw, 520px); background: var(--paper); border: 3px solid var(--ink); border-radius: 18px; padding: 10px 14px; text-align: center; box-shadow: 0 5px 0 var(--ink); animation: drop .35s cubic-bezier(.2, 1.4, .4, 1); }
-.hud-riddle p { margin: 0; font-weight: 800; font-size: calc(18px * var(--fs)); line-height: 1.25; } .hud-riddle div { display: flex; justify-content: center; gap: 12px; margin-top: 6px; } .hud-riddle div span { font-size: calc(13px * var(--fs)); font-weight: 700; } .hud-riddle svg { width: 38px; height: 38px; display: block; margin: 0 auto; }
-.hud-riddle.pick p { font-size: calc(15px * var(--fs)); } .hud-riddle.pick div { gap: 10px; margin-top: 3px; } .hud-riddle.pick div span { font-size: calc(13px * var(--fs)); display: flex; align-items: center; gap: 3px; } .hud-riddle.pick div { flex-wrap: wrap; } .hud-riddle.pick svg, .hud-riddle.pick i { width: 22px; height: 22px; }
+
 .hud-vignette { position: absolute; inset: 0; opacity: 0; background: radial-gradient(ellipse at center, transparent 52%, rgba(130, 16, 26, .55) 100%); }
 .hud-dark { position: absolute; inset: 0; opacity: 0; transition: opacity .6s; background: radial-gradient(circle at var(--x, 50%) var(--y, 50%), transparent 0, transparent 130px, rgba(14, 12, 34, .86) 330px); }
 .hud-stick { position: absolute; left: -58px; top: -58px; width: 116px; height: 116px; border-radius: 50%; border: 3px solid rgba(255, 244, 220, .55); background: rgba(43, 29, 20, .14); display: grid; place-items: center; }
@@ -83,7 +81,7 @@ button { font: inherit; color: inherit; border: 0; background: none; padding: 0;
   .hud-list { width: 128px; font-size: calc(12px * var(--fs)); padding: 4px 6px; } .hud-map { width: 84px; height: 84px; } .hud-me { font-size: calc(28px * var(--fs)); } .hud-time { font-size: calc(26px * var(--fs)); } .hud-mid { width: 34vw; }
   .hud-boss { width: 62vw; position: absolute; top: 34px; }
 }
-@media (max-height: 460px) { .hud-list li:nth-child(n+4) { display: none; } .hud-map { width: 84px; height: 84px; } .hud-dash { width: 78px; height: 78px; bottom: calc(14px + var(--sab)); } .hud-riddle { top: calc(64px + var(--sat)); } }
+@media (max-height: 460px) { .hud-list li:nth-child(n+4) { display: none; } .hud-map { width: 84px; height: 84px; } .hud-dash { width: 78px; height: 78px; bottom: calc(14px + var(--sab)); } }
 .reduce * { animation-duration: .01ms !important; transition-duration: .01ms !important; }
 .high-contrast .tag span { background: var(--ink); padding: 0 4px; border-radius: 4px; } .high-contrast .hud-list { background: var(--paper); } .high-contrast .hud-target, .high-contrast .hud-bossbar { background: #000; }
 .hud-gem { position: absolute; top: calc(max(12px, env(safe-area-inset-top)) + 64px); left: 50%; translate: -50% 0; display: flex; gap: 6px; align-items: center; padding: 5px 14px 5px 9px; background: var(--cream, #fff4dc); border: 3px solid var(--ink, #2b1d14); border-radius: 14px; font: 400 22px/1 var(--display); opacity: 0; transition: opacity .15s; } .hud-gem.hit { opacity: 1; animation: gem-hit .35s; }
@@ -91,16 +89,10 @@ button { font: inherit; color: inherit; border: 0; background: none; padding: 0;
 @keyframes gem-fly { 0% { transform: scale(.2) rotate(-60deg); } 35% { transform: translate(40px, 30px) scale(1.5) rotate(20deg); opacity: 1; } 98% { transform: translate(-24px, calc(-50vh + 92px)) scale(.55) rotate(0); opacity: 1; } 100% { opacity: 0; } }
 @keyframes gem-hit { 40% { transform: scale(1.3, .8); } }
 .hud-gem { top: calc(max(12px, env(safe-area-inset-top)) + 100px); }
-/* While a riddle is up it owns the top of the picture: the ranking steps aside and banners move below it. */
-.riddling .hud-list { visibility: hidden; } .riddling .hud-banner { top: 40%; } .riddling .hud-hint { visibility: hidden; }
 
-/* While the answers swim, the riddle shrinks into the corner the ranking left free. */
-.hud-riddle.pick { left: calc(12px + var(--sal)); transform: none; animation: none; width: auto; max-width: min(calc(100vw - 142px), 380px); text-align: left; padding: 7px 11px; } .hud-riddle.pick p { font-size: calc(14px * var(--fs)); line-height: 1.2; }
-
-/* A phone held sideways has little height: one-line banners under the clock, and the riddle docked to the left. */
+/* A phone held sideways has little height: one-line banners under the clock. */
 @media (max-height: 460px) {
-  .hud-banner { top: 92px; } .hud-banner b { font-size: calc(26px * var(--fs)); -webkit-text-stroke-width: 7px; } .hud-banner span { font-size: calc(13px * var(--fs)); margin-top: 1px; } .riddling .hud-banner { top: auto; bottom: 26px; }
-  .hud-riddle, .hud-riddle.pick { left: calc(12px + var(--sal)); transform: none; animation: none; width: auto; max-width: min(38vw, 330px); padding: 7px 10px; text-align: left; } .hud-riddle p { font-size: calc(14px * var(--fs)); line-height: 1.2; } .hud-riddle div { gap: 8px; justify-content: flex-start; } .hud-riddle svg { width: 28px; height: 28px; }
+  .hud-banner { top: 92px; } .hud-banner b { font-size: calc(26px * var(--fs)); -webkit-text-stroke-width: 7px; } .hud-banner span { font-size: calc(13px * var(--fs)); margin-top: 1px; }
 }
 .hud-warn { position: absolute; left: 0; top: 0; width: 30px; height: 30px; margin: -15px; pointer-events: none; opacity: 0; transition: opacity .15s; } .hud-warn.on { opacity: 1; } .hud-warn path { fill: var(--tomato, #f2542d); stroke: var(--ink); stroke-width: 3; stroke-linejoin: round; }
 
@@ -112,8 +104,7 @@ button { font: inherit; color: inherit; border: 0; background: none; padding: 0;
 @media (max-width: 640px) and (min-height: 461px) { .hud-banner.mid { top: 42%; } }
 
 .hud-boss span { background: rgba(43, 29, 20, .72); border-radius: 9px; padding: 1px 9px 2px; } .hud-boss.ready span { background: none; } @media (max-width: 640px) { .hud-boss span { font-size: calc(14px * var(--fs)); } }
-.hud-riddle.pick { display: block; } .hud-riddle.pick div { flex-direction: row; gap: 2px 10px; justify-content: flex-start; }
 
-.hud-lead { position: absolute; left: 0; top: -3px; height: 6px; transform-origin: 0 50%; background: var(--paper); border: 2px solid var(--ink); border-radius: 4px; opacity: 0; }
 /* A low banner takes the place of a hint, never on top of it. */
 .hud:has(.hud-banner.low.on) .hud-hint { opacity: 0; }
+@media (max-height: 460px) { .hud-hint { bottom: calc(16px + var(--sab)); max-width: calc(100vw - 230px); } }

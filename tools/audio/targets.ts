@@ -7,10 +7,10 @@ export const GROUPS: Record<string, readonly SfxId[]> = {
   small: ['tap', 'back', 'countTick', 'open', 'deny', 'coin', 'coilDrain', 'puff'],
   play: [
     'eat', 'cluster', 'bump', 'near', 'dashStart', 'vent', 'gem', 'cake', 'equip', 'buy', 'spawn', 'countdown', 'geyser',
-    'hazardFire', 'hazardShard', 'shield', 'crownLost', 'riddle', 'riddleWrong', 'bossOpen', 'goldenSpawn',
+    'hazardFire', 'hazardShard', 'shield', 'crownLost', 'bossOpen', 'goldenSpawn',
   ],
   event: [
-    'golden', 'bite', 'bitten', 'clash', 'coilCharge', 'coilBreak', 'riddleRight', 'countDone', 'go', 'unlock', 'monument',
+    'golden', 'bite', 'bitten', 'clash', 'coilCharge', 'coilBreak', 'countDone', 'go', 'unlock', 'monument',
     'bossWarn', 'bossAttack', 'bossStun', 'devoured', 'hazardThunder', 'hazardSlam',
   ],
   big: ['devour', 'crown', 'coilClose', 'cakeSmash', 'warp', 'bossBite', 'bossCrack', 'bossHit', 'bossReady'],

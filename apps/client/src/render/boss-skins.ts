@@ -290,7 +290,3 @@ export const ease = (t: number): number => { const k = t < 0 ? 0 : t > 1 ? 1 : t
 /** 0 to 1 with one overshoot. */
 export const spring = (t: number): number => (t <= 0 ? 0 : t >= 1 ? 1 : 1 - Math.cos(t * 7.8) * Math.exp(-t * 5) * (1 - t));
 
-/** The riddle snakes: nobody can own this look, so nobody mistakes them for a rival or for themselves. They turn red when the answer was wrong. */
-const riddler = (id: string, pattern: number, a: number, b: number, c: number, glow: number): SkinDef => ({ id, name: id, tier: 'starter', price: 0, silhouette: 11, pattern, scale: 1, line: '', palette: { name: id, a, b, c, glow, eye: 0x2b1d14 }, finish: { rough: 0.3, metal: 0, glow: 0.5, sheen: 0.8 } });
-registerSkin(riddler('wave', 1, 0x7a45c9, 0xfff1d6, 0xffd45c, 0xb98bff));
-registerSkin(riddler('wave-angry', 17, 0xd7263d, 0x3a1420, 0xffb04a, 0xff5a1f));

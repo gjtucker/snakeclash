@@ -6,8 +6,8 @@ export const PATH_STEP = 0.3;
 const CAP = 512;
 const MASK = CAP - 1;
 
-export type SnakeKind = 'player' | 'bot' | 'wave' | 'minion' | 'boss';
-export type BrainKind = 'grazer' | 'hunter' | 'coward' | 'crown' | 'coiler' | 'pilot' | 'wave' | 'minion' | 'sleepy' | 'none';
+export type SnakeKind = 'player' | 'bot' | 'minion' | 'boss';
+export type BrainKind = 'grazer' | 'hunter' | 'coward' | 'crown' | 'coiler' | 'pilot' | 'minion' | 'sleepy' | 'none';
 
 export interface Vec { x: number; y: number }
 
@@ -59,12 +59,12 @@ export class Snake {
   crownTime = 0; kills = 0; coils = 0; eaten = 0;
   /** share of a rival's size that came from catching up with the King; it is no food for whoever eats the rival */
   puff = 0;
-  answer = -1; hostile = false;
+
   respawn = 0;
 
   brain: BrainKind = 'none';
   skill = 0.5;
-  thinkAt = 0; goalX = 0; goalY = 0; goalId = -1; mood = 0; noise = 0; lapse = 0; dashHold = 0;
+  thinkAt = 0; goalX = 0; goalY = 0; goalId = -1; noise = 0; lapse = 0; dashHold = 0;
 
   readonly px = new Float32Array(CAP);
   readonly py = new Float32Array(CAP);

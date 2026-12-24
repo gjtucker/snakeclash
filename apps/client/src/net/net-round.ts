@@ -38,7 +38,7 @@ export interface NetStats {
   wrongBites: number;
 }
 type LikeRound = Pick<Round, 'snakes' | 'gen' | 'food' | 'zones' | 'hazards' | 'edge' | 'kingId' | 'phase' | 'boss' | 'world' | 'biomeIndex' | 'modifier' | 'cfg'
-  | 'clock' | 'arenaSeconds' | 'scale' | 'bossRel' | 'riddleState' | 'played' | 'gateSize' | 'bossDef' | 'events' | 'waveBase'>;
+  | 'clock' | 'arenaSeconds' | 'scale' | 'bossRel' | 'played' | 'gateSize' | 'bossDef' | 'events' | 'regulars'>;
 
 export class NetRound implements LikeRound, OpSink {
   // ---- what the renderer and the HUD read
@@ -46,8 +46,8 @@ export class NetRound implements LikeRound, OpSink {
   readonly food = new Food(ARENA.radius + 4); readonly zones: Zone[]; readonly hazards = new HazardPool();
   readonly edge: number = ARENA.radius; kingId = -1; phase: Phase = 'countdown'; readonly boss = null;
   readonly world = 1; readonly biomeIndex: number; readonly modifier: ModifierId = 'none'; readonly cfg: RoundConfig;
-  clock = 0; readonly arenaSeconds: number; readonly scale = 1; readonly bossRel = bossRelative(1); readonly riddleState = 'idle' as const;
-  played = 0; readonly gateSize = 0; readonly bossDef: BossDef = bossOf(1); readonly waveBase = NET.slots;
+  clock = 0; readonly arenaSeconds: number; readonly scale = 1; readonly bossRel = bossRelative(1);
+  played = 0; readonly gateSize = 0; readonly bossDef: BossDef = bossOf(1); readonly regulars = NET.slots;
   /** events of the current frame, like Round.events of the current step */
   readonly events = new EventList();
   // ---- online extras

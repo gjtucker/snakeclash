@@ -9,7 +9,7 @@ import { avatar, btn, full, meter, page, skinOr, tierTag } from './parts.ts';
 const clock = (s: number): string => (s >= 3600 ? `${(s / 3600).toFixed(1)} h` : s >= 60 ? `${Math.floor(s / 60)} min` : `${Math.round(s)} s`);
 export function profile(app: App): HTMLElement {
   const p = app.p, s = p.stats, fav = skinOr(p.favorites[0] ?? p.skin), n = p.achievements.length;
-  const cells: [string, string][] = [[full(p.world), 'Highest world'], [shortNumber(s.bestSize), 'Best size'], [full(s.wins), 'Bosses beaten'], [clock(s.crownTime), 'Time as King'], [full(s.rounds), 'Rounds'], [full(s.kills), 'Devoured'], [full(s.coils), 'Coils'], [full(s.riddles), 'Riddles solved']];
+  const cells: [string, string][] = [[full(p.world), 'Highest world'], [shortNumber(s.bestSize), 'Best size'], [full(s.wins), 'Bosses beaten'], [clock(s.crownTime), 'Time as King'], [full(s.rounds), 'Rounds'], [full(s.kills), 'Devoured'], [full(s.coils), 'Coils'], [full(s.goldens), 'Golden fruits']];
   return page(app, 'Profile', [
     h('div.whoami', null, avatar(app.save.avatar, 'huge'), h('div', null, h('h2', null, app.name), h('small', null, `Level ${playerLevel(p)} · ${n} of ${ACHIEVEMENTS.length} achievements`), h('div.row', null, btn(app, 'Edit', () => app.open(edit), { icon: 'edit', size: 'small' }), btn(app, 'Achievements', () => app.open(achievements), { icon: 'medal', size: 'small' })))),
     h('div.stats.many', null, cells.map(([v, t]) => h('div', null, h('b', null, v), h('small', null, t)))),

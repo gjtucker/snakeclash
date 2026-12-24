@@ -4,7 +4,7 @@ Spec: `docs/PRD.md` (never edit). State: `docs/PROGRESS.md`. Choices: `docs/DECI
 
 ## Commands
 - `npm run dev` client (5173) + server (8787). `npm run build`, `npm run build:single` -> `dist/snake-clash.html`.
-- `npm run verify` types, lint, unit tests, determinism, economy, skins, riddles (parallel, about a minute).
+- `npm run verify` types, lint, unit tests, determinism, economy, skins (parallel, about a minute).
 - `npm run playtest` real rounds in Chrome, screenshots to `artifacts/`.
 - `npm run shots -- <name...>` single screenshots through the test hooks (see `tools/shots.ts`).
 - One test file: `npx vitest run packages/sim/test/contact.test.ts`.

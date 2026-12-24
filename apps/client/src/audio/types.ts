@@ -3,7 +3,7 @@ export type MusicMood = 'home' | 'calm' | 'hunted' | 'king' | 'gate' | 'boss' | 
 export const SFX_IDS = [
   'eat', 'golden', 'goldenSpawn', 'cluster', 'devour', 'devoured', 'bite', 'bitten', 'bump', 'clash', 'near', 'dashStart',
   'crown', 'crownLost', 'coilCharge', 'coilClose', 'coilDrain', 'coilBreak', 'shield', 'puff', 'geyser', 'vent',
-  'riddle', 'riddleRight', 'riddleWrong', 'cake', 'cakeSmash',
+  'cake', 'cakeSmash',
   'bossRoar', 'bossWarn', 'bossAttack', 'bossOpen', 'bossBite', 'bossCrack', 'bossHit', 'bossRage', 'bossStun', 'bossReady', 'bossDevour',
   'hazardThunder', 'hazardShard', 'hazardSlam', 'hazardFire',
   'gem', 'coin', 'countTick', 'countDone', 'countdown', 'go', 'tap', 'back', 'open', 'buy', 'deny', 'equip', 'unlock',

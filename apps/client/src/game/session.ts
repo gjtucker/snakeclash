@@ -1,4 +1,4 @@
-import { COIL, DT, RIDDLES, ANSWER_ICONS, type RiddleDef } from '@snake/content';
+import { COIL, DT } from '@snake/content';
 import { Round, type RoundConfig, type Outcome, type SimEvent } from '@snake/sim';
 import type { GameAudio, MusicMood } from '../audio/index.ts';
 import type { GameView } from '../render/view.ts';
@@ -8,42 +8,33 @@ import { Tempo, playEvent, type FxContext } from './effects.ts';
 import { newTally } from './progress.ts';
 
 export interface SessionDeps { view: GameView; hud: Hud; audio: GameAudio; input: Input; buzz: (ms: number | number[]) => void }
-export interface RiddlePick { def: RiddleDef; /** order[i] = which answer wave snake i carries */ order: number[] }
 const MAX_CATCH_UP = 4;
 
 /** Runs one offline round: fixed 30 Hz steps, interpolated drawing, effects and music. */
 export class Session {
   readonly round: Round;
   readonly tempo = new Tempo();
-  readonly riddle: RiddlePick | null;
   paused = false; frozen = false; speed = 1;
   steps = 0;
   readonly tally = newTally();
-  private riddleShown = '';
   private acc = 0; private readonly ctx: FxContext; private readonly inputs = [{ angle: Number.NaN, dash: false }]; private readonly p = { x: 0, y: 0, ok: true };
   private overFor = 0; private done = false; private wasPhase = ''; private hinted = new Set<string>();
   private readonly d: SessionDeps; private readonly onOver: (o: Outcome, r: Round) => void;
-  constructor(d: SessionDeps, cfg: RoundConfig, riddle: RiddlePick | null, onOver: (o: Outcome, r: Round) => void) {
-    this.d = d; this.onOver = onOver; this.riddle = riddle;
-    this.round = new Round(riddle ? { ...cfg, riddle: { choices: riddle.order.length, correct: riddle.order.indexOf(0) } } : cfg);
+  constructor(d: SessionDeps, cfg: RoundConfig, onOver: (o: Outcome, r: Round) => void) {
+    this.d = d; this.onOver = onOver;
+    this.round = new Round(cfg);
     this.ctx = { view: d.view, hud: d.hud, audio: d.audio, tempo: this.tempo, meId: 0, buzz: d.buzz };
     d.view.focusId = 0; d.view.load(this.round, cfg.seed); d.hud.reset(); d.input.reset(); d.input.enabled = true; d.hud.online = false;
-    d.hud.answers = riddle ? riddle.order.map((i) => ANSWER_ICONS.find((a) => a.id === riddle.def.answers[i])!) : [];
-    d.hud.showRiddle(RIDDLES[0]!, [], 'off');
   }
   step(): void {
     const r = this.round, i = this.d.input.poll();
     this.inputs[0] = i; r.step(this.inputs); this.steps++;
     for (let k = 0; k < r.events.count; k++) { const e = r.events.items[k]!; playEvent(e, r, this.ctx); this.onEvent(e.type); this.count(e); }
-    this.tally.bestCombo = Math.max(this.tally.bestCombo, r.snakes[0]!.combo); this.showRiddle();
+    this.tally.bestCombo = Math.max(this.tally.bestCombo, r.snakes[0]!.combo);
   }
   private count(e: SimEvent): void {
     if (e.type === 'bossStun') this.tally.bossStuns++; if (e.a !== 0) return; const t = this.tally;
     switch (e.type) { case 'crown': t.crowns++; break; case 'coilClose': if (e.b >= 0 && this.round.snakes[e.b]!.size >= this.round.snakes[0]!.size * 3) t.bigCoils++; break; case 'coilBreak': t.escapes++; break; case 'near': t.nears++; break; case 'bump': t.bumps++; break; case 'dash': t.dashes++; break; default: }
-  }
-  private showRiddle(): void {
-    if (!this.riddle) return; const r = this.round, st = r.phase !== 'arena' ? 'off' : r.riddleState === 'reading' ? 'read' : r.riddleState === 'wave' ? (r.riddleClock < 3 ? 'read' : 'pick') : 'off';
-    if (st !== this.riddleShown) { this.riddleShown = st; this.d.hud.showRiddle(this.riddle.def, this.riddle.order, st as 'read'); }
   }
   private onEvent(t: string): void {
     const { hud, audio } = this.d, r = this.round;
@@ -96,7 +87,7 @@ export class Session {
     if (r.phase === 'boss') return r.boss?.raging ? 'rage' : 'boss';
     if (r.kingId === 0) return 'king';
     const me = r.snakes[0]!;
-    for (let i = 1; i < r.waveBase; i++) { const s = r.snakes[i]!; if (s.alive && s.size > me.size * 1.05 && (s.x - me.x) ** 2 + (s.y - me.y) ** 2 < 196) return 'hunted'; }
+    for (let i = 1; i < r.regulars; i++) { const s = r.snakes[i]!; if (s.alive && s.size > me.size * 1.05 && (s.x - me.x) ** 2 + (s.y - me.y) ** 2 < 196) return 'hunted'; }
     return 'calm';
   }
 }

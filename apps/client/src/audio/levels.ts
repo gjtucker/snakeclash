@@ -7,9 +7,9 @@ import type { MusicMood, SfxId } from './types.ts';
 const SFX_DB: Record<SfxId, number> = {
   tap: -5, back: -7, countTick: -4, open: -5, deny: -12, coin: -6.5, coilDrain: -8, puff: -9,
   eat: -6.5, cluster: -7.5, bump: -13, near: -3, dashStart: -3, vent: -3, gem: -3, cake: -8.5, equip: -6.5, buy: -7, spawn: -10,
-  countdown: -7.5, geyser: -8, hazardFire: -2.5, hazardShard: -6, shield: -7.5, crownLost: -8, riddle: -10, riddleWrong: -10.5,
+  countdown: -7.5, geyser: -8, hazardFire: -2.5, hazardShard: -6, shield: -7.5, crownLost: -8,
   bossOpen: -9, goldenSpawn: -6,
-  golden: -5, bite: -2, bitten: -4, clash: -5, coilCharge: -5.5, coilBreak: -7, riddleRight: -6.5, countDone: -6.5, go: -7,
+  golden: -5, bite: -2, bitten: -4, clash: -5, coilCharge: -5.5, coilBreak: -7, countDone: -6.5, go: -7,
   unlock: -6, monument: -8.5, bossWarn: -6.5, bossAttack: -12.5, bossStun: -9, devoured: -17.5, hazardThunder: -11.5,
   hazardSlam: -12.5,
   devour: -15, crown: -6, coilClose: -11, cakeSmash: -11, warp: -8.5, bossBite: -10.5, bossCrack: -3, bossHit: -10.5, bossReady: -5.5,

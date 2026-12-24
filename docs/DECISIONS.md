@@ -42,3 +42,8 @@
 - In solo rounds the King pulls food from further away, but a bot King grows slower, so the crown keeps moving.
 - A coil closes earlier in solo rounds than online. The server decides when a coil closes, so on a slow line each one is a jolt; the easier coil more than doubled those.
 - Skins from 40 gems ask before they are bought.
+
+## Riddles removed
+- The product owner asked for this: Riddle Waves were in the plan by mistake. `docs/PRD.md` stays as delivered; this entry overrules it.
+- Golden fruit takes over as the source of cakes: the first one eaten in a solo round holds one. Somebody who caught both every round and got two cakes would rush past several economy targets.
+- Without riddle snakes biting and distracting, people met the boss about 11% bigger, and strong players had an Epic skin before the first hour. Pellets and clusters feed 6% less to bring the tested difficulty back.

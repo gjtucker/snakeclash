@@ -14,7 +14,6 @@ export function think(r: Round, s: Snake): void {
   s.wantDash = false;
   switch (s.brain) {
     case 'sleepy': s.desired = wrap(s.heading + 0.22); return;
-    case 'wave': waveThink(r, s); return;
     case 'minion': { const p = r.snakes[0]!; p.at(p.length * 0.4, p1); s.thinkAt = r.tick + 6; s.desired = datan2(p1.y - s.y, p1.x - s.x); return; }
     case 'none': return;
   }
@@ -23,14 +22,6 @@ export function think(r: Round, s: Snake): void {
   if (r.phase === 'boss' || r.phase === 'gate') { if (s.brain === 'pilot') fight(r, s); return; }
   if (r.phase === 'over') return;
   forage(r, s);
-}
-
-function waveThink(r: Round, s: Snake): void {
-  const p = r.snakes[0]!, dx = p.x - s.x, dy = p.y - s.y, d = Math.sqrt(dx * dx + dy * dy), to = datan2(dy, dx);
-  s.thinkAt = r.tick + 8;
-  if (s.hostile) { s.desired = datan2(p.y + dsin(p.heading) * 3 - s.y, p.x + dcos(p.heading) * 3 - s.x); return; }
-  // Wander where the player can see them, never on a collision course.
-  s.desired = d > 17 ? to : d < 8 ? wrap(to + PI * 0.75) : wrap(s.heading + 0.35 * ((s.answer & 1) * 2 - 1));
 }
 
 function struggle(r: Round, s: Snake): void {
@@ -57,7 +48,6 @@ function forage(r: Round, s: Snake): void {
       if (o === s || o.leaving || o.coilTarget === s.id) continue;
       const ox = o.x - s.x, oy = o.y - s.y, d = Math.sqrt(ox * ox + oy * oy);
       if (d > V) continue;
-      if (o.kind === 'wave') { if (pilot && !o.hostile) { if (r.riddleState === 'wave') riddleMind(r, s, o); } else if (!pilot) continue; if (!o.hostile) continue; }
       if (r.concealed(o)) continue;
       const seen = o.size * (1 + rng.range(-0.12, 0.12) * (1 - k));
       if (seen >= s.size * brave && s.lapse <= 0) {
@@ -98,23 +88,9 @@ function forage(r: Round, s: Snake): void {
     if (gold < 0 || (gx === s.goalX && gy === s.goalY)) { gx = s.goalX; gy = s.goalY; }
     aim = datan2(gy - s.y, gx - s.x);
   }
-  if (pilot && s.mood > 0 && r.riddleState === 'wave' && fear < 0.5) { aim = datan2(s.goalY - s.y, s.goalX - s.x); s.mood--; }
   aim += rng.range(-1, 1) * (1 - k) * (pilot ? 0.75 : 0.35);
   s.desired = steerClear(r, s, aim);
   s.wantDash = dash;
-}
-
-/** The pilot reads riddles too: skill decides how often it knows the answer. */
-function riddleMind(r: Round, s: Snake, o: Snake): void {
-  if (s.mood < 0) return;
-  if (s.mood === 0) {
-    const knows = r.rng.chance(0.45 + 0.5 * s.skill);
-    s.goalId = knows ? r.cfg.riddle!.correct : r.rng.int(r.cfg.riddle!.choices);
-    if (!knows && r.rng.chance(0.4)) { s.mood = -1; return; }
-    s.mood = 60;
-  }
-  const t = r.snakes[r.waveBase + clamp(s.goalId, 0, 3)]!;
-  if (t.alive) { s.goalX = t.x; s.goalY = t.y; } else if (o.alive) s.mood = -1;
 }
 
 function findFood(r: Round, s: Snake): void {
@@ -164,7 +140,7 @@ function blocked(r: Round, s: Snake, x: number, y: number): number {
   let v = 0;
   for (let b = r0; b <= r1; b++) for (let a = c0; a <= c1; a++) for (let j = g.first[a + b * g.size]!; j >= 0; j = g.next[j]!) {
     const o = r.snakes[r.segSnake[j]!]!;
-    if (o === s || o.kind === 'wave' || o.id === s.coilTarget) continue;
+    if (o === s || o.id === s.coilTarget) continue;
     const dx = g.gx[j]! - x, dy = g.gy[j]! - y, rr = s.radius * 0.8 + o.radius + 0.35;
     if (dx * dx + dy * dy > rr * rr) continue;
     // Crossing a smaller snake is allowed and even profitable, but only hunters go looking for it.

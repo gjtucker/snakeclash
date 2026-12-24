@@ -1,7 +1,7 @@
 # Architecture
 
 ```
-packages/content  data only      balance, title, biomes, bosses, skins, riddles, achievements, trails, blades
+packages/content  data only      balance, title, biomes, bosses, skins, achievements, trails, blades
 packages/sim      pure rules     Round (step/inputs/events), Snake, boss brains, bots, economy formulas
 apps/client       browser        app flow, render/, audio/, ui/, input/, save/, net/
 apps/server       node + ws      rooms, authoritative Round, leaderboards

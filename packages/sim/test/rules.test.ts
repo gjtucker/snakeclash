@@ -104,14 +104,19 @@ describe('crown', () => {
   });
 });
 
-describe('riddle wave, boosters, boss', () => {
-  const wave = (pick: number): Round => { const r = make({ bots: 0, riddle: { choices: 3, correct: 1 } }); while (r.riddleState !== 'wave') r.step([]); run(r, 1.2); const w = r.snakes[r.waveBase + pick]!; w.spawnProtect = 0; w.speedMul = 0; for (let i = 0; i < 4; i++) if (i !== pick) r.snakes[r.waveBase + i]!.place(-w.x, -w.y + i * 6 - 9, 0); r.snakes[0]!.place(w.x - 2, w.y, 0); return r; };
-  it('appears once in the middle 40 seconds; the right answer earns a cake and bursts the wave', () => {
-    const r = wave(1); expect(r.riddleAt).toBeGreaterThanOrEqual(25); expect(r.riddleAt).toBeLessThanOrEqual(65);
-    expect(first(r, 'riddleRight', 1)).not.toBeNull(); expect(r.cakes[0]).toBe(1); expect(r.snakes.slice(r.waveBase, r.waveBase + 4).some((s) => s.alive)).toBe(false); expect(r.food.count).toBeGreaterThan(20);
+describe('golden fruit, boosters, boss', () => {
+  it('golden fruit comes twice and the first one eaten holds the one Multiplier Cake of the round', () => {
+    const r = make({ bots: 0 }); let spawned = 0;
+    while (r.phase !== 'gate') {
+      const p = r.snakes[0]!, g = r.food.golden; if (g >= 0) p.place(r.food.x[g]!, r.food.y[g]!, 0); else if (r.phase === 'arena') p.place(0, 0, 0);
+      r.step([]); for (let k = 0; k < r.events.count; k++) if (r.events.items[k]!.type === 'goldenSpawn') spawned++;
+    }
+    expect(spawned).toBe(2); expect(r.goldens).toBe(2); expect(r.cakes[0]).toBe(1);
   });
-  it('a wrong answer makes the wave hostile for 8 seconds, then it leaves', () => { const r = wave(0); expect(first(r, 'riddleWrong', 1)).not.toBeNull(); expect(r.riddleState).toBe('hostile'); expect(r.snakes[r.waveBase + 1]!.hostile).toBe(true); run(r, 9.5); expect(r.riddleState).toBe('done'); expect(r.snakes[r.waveBase + 2]!.alive).toBe(false); expect(r.cakes[0]).toBe(0); });
-  it('ignoring it costs nothing', () => { const r = make({ bots: 0, riddle: { choices: 3, correct: 1 } }); while (r.riddleState !== 'done') { const p = r.snakes[0]!; r.step([]); if (r.riddleState === 'wave') p.place(-50, 0, 0); } expect(r.riddleResult).toBe('ignored'); });
+  it('golden fruit gives no cakes in Crown Arena', () => {
+    const r = make({ mode: 'crown', bots: 0 }); while (r.food.golden < 0) r.step([]);
+    const g = r.food.golden; r.snakes[0]!.place(r.food.x[g]!, r.food.y[g]!, 0); expect(first(r, 'golden', 1)).not.toBeNull(); expect(r.cakes[0]).toBe(0);
+  });
   it('all four boosters work', () => {
     expect(BOOSTERS.length).toBe(4); expect(make({ players: [{ name: 'A', skin: '', headStart: true }] }).snakes[0]!.size).toBe(150);
     const r = lab({ players: [{ name: 'A', skin: '', mods: { shield: 1 } }] }), p = r.snakes[0]!, q = r.snakes[1]!; p.place(-6, 0, 0); q.place(6, 0, Math.PI); p.setSize(100, true); q.setSize(300, true); expect(first(r, 'shield', 1)).not.toBeNull(); expect(p.alive).toBe(true); expect(p.size).toBeCloseTo(70, 3);
@@ -136,7 +141,7 @@ describe('riddle wave, boosters, boss', () => {
 describe('determinism', () => {
   it('same seed and inputs give the same state, every second', () => {
     for (const world of [1, 12, 1e9]) {
-      const mk = (): Round => make({ seed: 99 + world, world, bots: 23, riddle: { choices: 4, correct: 2 } }), a = mk(), b = mk(), ra = new Rng(5), rb = new Rng(5);
+      const mk = (): Round => make({ seed: 99 + world, world, bots: 23 }), a = mk(), b = mk(), ra = new Rng(5), rb = new Rng(5);
       for (let t = 0; t < 30 * 110; t++) {
         const step = (r: Round, g: Rng): void => r.step([{ angle: g.next() * 6 - 3, dash: g.next() < 0.2 }]); step(a, ra); step(b, rb);
         if (t % 30 === 0) expect(hashRound(a)).toBe(hashRound(b));

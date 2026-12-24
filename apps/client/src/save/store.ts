@@ -4,7 +4,7 @@ import type { QualityId } from '../render/quality.ts';
 
 export interface Settings {
   music: number; effects: number; vibrate: boolean; quality: QualityId | 'auto'; reducedMotion: boolean; shake: number; text: number; contrast: boolean; colorSafe: boolean;
-  dashSide: 'right' | 'left'; relaxed: boolean; riddles: boolean; breaks: boolean; keys: KeyMap;
+  dashSide: 'right' | 'left'; relaxed: boolean; breaks: boolean; keys: KeyMap;
 }
 export interface Avatar { head: number; back: number; frame: number; badge: number }
 export interface SaveData {
@@ -12,7 +12,7 @@ export interface SaveData {
   /** typed on this device, never sent anywhere */
   customName: string; nameA: number; nameB: number; avatar: Avatar; progress: Progress; settings: Settings;
 }
-export const VERSION = 2;
+export const VERSION = 3;
 const KEYS = ['snake.save.a', 'snake.save.b'] as const, BROKEN = 'snake.save.broken';
 
 const token = (n: number): string => { const b = crypto.getRandomValues(new Uint8Array(n)); return [...b].map((x) => x.toString(16).padStart(2, '0')).join(''); };
@@ -20,13 +20,18 @@ export function newSave(): SaveData {
   const calm = typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
   return {
     version: VERSION, saved: 0, id: token(12), secret: token(16), customName: '', nameA: Math.floor(Math.random() * 80), nameB: Math.floor(Math.random() * 80), avatar: { head: 0, back: 0, frame: 0, badge: 0 }, progress: newProgress(),
-    settings: { music: 0.7, effects: 0.9, vibrate: true, quality: 'auto', reducedMotion: calm, shake: calm ? 0 : 1, text: 1, contrast: false, colorSafe: false, dashSide: 'right', relaxed: false, riddles: true, breaks: true, keys: { ...DEFAULT_KEYS } },
+    settings: { music: 0.7, effects: 0.9, vibrate: true, quality: 'auto', reducedMotion: calm, shake: calm ? 0 : 1, text: 1, contrast: false, colorSafe: false, dashSide: 'right', relaxed: false, breaks: true, keys: { ...DEFAULT_KEYS } },
   };
 }
 /** Each entry lifts a save from version i+1 to i+2. */
 const MIGRATIONS: ((d: Record<string, unknown>) => void)[] = [
   // 1 -> 2: break reminder and relaxed mode arrived; blades became choosable.
   (d) => { const s = d.settings as Record<string, unknown>; s.breaks ??= true; s.relaxed ??= false; (d.progress as Record<string, unknown>).blade ??= 'skin'; },
+  // 2 -> 3: riddles left the game. Their medals go, but whoever earned the Hummed Tune with them keeps it.
+  (d) => {
+    const p = d.progress as Record<string, unknown>; if (!Array.isArray(p.achievements)) return; const had = p.achievements as unknown[];
+    p.achievements = had.filter((a) => !['riddle1', 'riddle10', 'riddle50', 'wrong5'].includes(a as string)); if (had.includes('riddle10') && !had.includes('combo30')) (p.achievements as unknown[]).push('combo30');
+  },
 ];
 
 export function checksum(s: string): string { let h = 0x811c9dc5; for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 0x01000193); } return (h >>> 0).toString(36); }

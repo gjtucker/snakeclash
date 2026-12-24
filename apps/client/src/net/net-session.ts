@@ -22,7 +22,7 @@ export class NetSession {
     const r = client.round; if (!r) throw new Error('NetSession needs a running round');
     this.d = d; this.client = client; this.onOver = onOver; this.round = r;
     this.ctx = { view: d.view, hud: d.hud, audio: d.audio, tempo: this.tempo, meId: r.meId, buzz: d.buzz };
-    d.view.focusId = r.meId; d.view.load(r, r.seed); d.hud.reset(); d.hud.online = true; d.hud.answers = []; d.input.reset(); d.input.enabled = true;
+    d.view.focusId = r.meId; d.view.load(r, r.seed); d.hud.reset(); d.hud.online = true; d.input.reset(); d.input.enabled = true;
   }
   frame(dt: number): void {
     const { view, hud, input, audio } = this.d, r = this.round, t = this.tempo;

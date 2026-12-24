@@ -3,7 +3,7 @@ import { SKINS, TIERS, skinForId, type SkinDef } from '@snake/content';
 
 const byId = new Map<string, SkinDef>(SKINS.map((s) => [s.id, s]));
 let resolver: ((id: string) => SkinDef | undefined) | null = null;
-/** Adds a skin that is not for sale (bosses, riddle wave). */
+/** Adds a skin that is not for sale (bosses). */
 export function registerSkin(s: SkinDef): void { byId.set(s.id, s); }
 /** Lets the catalog add generated skins (VIP numbers, bosses) without this module knowing about them. */
 export function setSkinResolver(f: (id: string) => SkinDef | undefined): void { resolver = f; }

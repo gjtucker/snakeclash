@@ -1,5 +1,5 @@
 import { BIOMES } from '@snake/content';
-import { FoodKind, shortNumber, type Round, type SimEvent } from '@snake/sim';
+import { FoodKind, shortNumber, Round, type SimEvent } from '@snake/sim';
 import type { GameAudio, SfxOptions } from '../audio/index.ts';
 import type { GameView, Viewable } from '../render/view.ts';
 import { Shape } from '../render/fx.ts';
@@ -35,7 +35,7 @@ export function playEvent(e: SimEvent, r: Viewable & Pick<Round, 'scale' | 'boss
       fx.burst({ x: e.x, y: 1.2, z: e.y, n: 34, color: 0xffd45c, color2: 0xfff3c4, speed: 9, up: 7, size: 0.32, life: 0.9, shape: Shape.star, gravity: 14 }); fx.ring(e.x, e.y, 6, 0xffc12e, 0.6);
       face?.swallow(0.55); if (mine) { say('golden'); hud.say('Golden fruit!', 'gold', 1.4); view.punch = 0.5; c.buzz(30); } else if (far < 40) say('golden', { volume: vol * 0.6 });
       break;
-    case 'goldenSpawn': audio.play('goldenSpawn'); if (!hud.riddling) hud.say('Golden fruit!', 'gold', 1.6, 'Look for it on the map'); break;
+    case 'goldenSpawn': audio.play('goldenSpawn'); hud.say('Golden fruit!', 'gold', 1.6, r instanceof Round && r.cfg.mode === 'solo' && !r.cakes[0] ? 'There is a cake inside. Look at the map' : 'Look for it on the map'); break;
     case 'devour': {
       const col = skinById(r.snakes[e.b]!.skin).palette, R = Math.min(2.4, 0.6 + r.snakes[e.b]!.radius);
       if (far < 40) {
@@ -45,7 +45,7 @@ export function playEvent(e: SimEvent, r: Viewable & Pick<Round, 'scale' | 'boss
       if (far < 40) { const eater = skinById(r.snakes[e.a]!.skin); if (eater.devour) devourFx(fx, eater.devour, e.x, e.y, R, [eater.palette.a, eater.palette.b, eater.palette.c]); }
       if (face) { face.swallow(0.55 + 0.2 * R); face.jaw = 1; face.pulse = 0.5; face.smile = 1; }
       if (mine) { tempo.hold(0.075); view.punch = 1; view.addShake(0.35 + 0.15 * R); say('devour', { size: big }); c.buzz(45); }
-      else if (onMe) { const by = r.snakes[e.a]!; hud.say(by.kind === 'wave' ? 'Wrong answer bites back' : `${by.name} ate you`, 'bad', 2.4, `Size ${shortNumber(by.size * r.scale)}, you were ${shortNumber(e.v * r.scale)}`); say('devoured'); tempo.hold(0.09); tempo.slowTo(0.35, 0.9); view.addShake(0.9); hud.flashVignette(1); c.buzz([60, 40, 90]); } else say('devour', { size: 0.4 });
+      else if (onMe) { const by = r.snakes[e.a]!; hud.say(`${by.name} ate you`, 'bad', 2.4, `Size ${shortNumber(by.size * r.scale)}, you were ${shortNumber(e.v * r.scale)}`); say('devoured'); tempo.hold(0.09); tempo.slowTo(0.35, 0.9); view.addShake(0.9); hud.flashVignette(1); c.buzz([60, 40, 90]); } else say('devour', { size: 0.4 });
       break;
     }
     case 'bite':
@@ -74,10 +74,7 @@ export function playEvent(e: SimEvent, r: Viewable & Pick<Round, 'scale' | 'boss
     case 'puff': fx.burst({ x: e.x, y: 1.6, z: e.y, n: 16, color: 0xffd98a, color2: 0xff9d6b, speed: 6, up: 6, size: 0.25, life: 1, shape: Shape.dot, gravity: 7 }); say('puff'); break;
     case 'geyser': if (far < 36) { fx.burst({ x: e.x, y: 0.5, z: e.y, n: 22, color: 0xffc27a, color2: 0xff7a3d, speed: 4, up: 15, size: 0.4, life: 0.9, shape: Shape.drop, gravity: 22, spread: 1 }); fx.burst({ x: e.x, y: 0.6, z: e.y, n: 8, color: 0xf6e3d0, speed: 3, up: 5, size: 1.6, life: 1.1, shape: Shape.puff, grow: 1 }); say('geyser'); } break;
     case 'vent': if (mine) { say('vent'); hud.say('Whoosh!', 'plain', 0.6); } fx.burst({ x: e.x, y: 0.5, z: e.y, n: 9, color: 0xfff3d6, speed: 7, up: 2, size: 0.8, life: 0.5, shape: Shape.puff, grow: 1 }); break;
-    case 'riddle': audio.play('riddle'); break;
-    case 'riddleRight': audio.play('riddleRight'); hud.say('Correct!', 'good', 1.7, 'You won a Multiplier Cake'); view.punch = 1; fx.burst({ x: e.x, y: 1.2, z: e.y, n: 60, color: 0xff8fb1, color2: 0xffd45c, speed: 13, up: 9, size: 0.3, life: 1.1, shape: Shape.square, gravity: 13, spread: 2 }); c.buzz([30, 30, 30]); break;
-    case 'riddleWrong': audio.play('riddleWrong'); hud.say('Not that one!', 'bad', 1.5, 'The wave is angry. Run!'); view.addShake(0.4); hud.flashVignette(0.7); break;
-    case 'cake': audio.play('cake'); break;
+    case 'cake': audio.play('cake'); hud.say('Golden fruit!', 'gold', 1.7, 'You won a Multiplier Cake'); break;
     case 'bossEnter': audio.play('bossRoar', { voice }); view.addShake(1); c.buzz([80, 50, 120]); fx.burst({ x: e.x, y: 0.5, z: e.y, n: 40, color: LOOKS[BIOMES[r.biomeIndex]!.id].ground[0], color2: 0xe7cfa0, speed: 11, up: 9, size: 0.9, life: 1.2, shape: Shape.puff, grow: 0.8, spread: 3 }); break;
     case 'bossWarn': audio.play('bossWarn', { voice, pan }); break;
     case 'bossAttack': audio.play('bossAttack', { voice, pan }); view.addShake(0.25); break;

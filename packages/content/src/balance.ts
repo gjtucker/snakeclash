@@ -94,10 +94,10 @@ export const CROWN = {
 export const FOOD = {
   max: 900,
   pellets: 430,
-  pelletValue: 1.3,
+  pelletValue: 1.22,
   clusters: 7,
   clusterCount: 9,
-  clusterValue: 4.6,
+  clusterValue: 4.32,
   goldenValue: 70,
   goldenTimes: [28, 62],
   remainsMax: 26,
@@ -170,14 +170,6 @@ export const BOSS = {
   coilCooldown: 22,
 } as const;
 
-export const RIDDLE = {
-  windowStart: 25,
-  windowEnd: 65,
-  readSeconds: 6,
-  waveSeconds: 15,
-  hostileSeconds: 8,
-} as const;
-
 export const ECONOMY = {
   lossCoins: 1,
   lossBonusStep: 0.2,
@@ -191,7 +183,8 @@ export const ECONOMY = {
   gritStep: 0.05,
   gritMax: 0.3,
   rematchGems: 3,
-  goldenFruitCakes: 1,
+  /** cakes one solo round can give: the first golden fruit you eat holds it */
+  roundCakes: 1,
 } as const;
 
 export type PackId = 'appetite' | 'scales' | 'magnet' | 'wind';

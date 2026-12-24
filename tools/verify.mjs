@@ -2,7 +2,7 @@
 import { spawn } from 'node:child_process';
 const JOBS = [
   ['Types', 'npx tsc -p tsconfig.json --noEmit'], ['Lint', 'npx eslint .'], ['Unit tests', 'npx vitest run --reporter=dot'], ['Determinism', 'npx tsx tools/determinism.ts'],
-  ['Economy', 'npx tsx tools/economy/run.ts 40 --strict'], ['Skins', 'npx tsx tools/skins/check.ts'], ['Riddles', 'npx tsx tools/check-riddles.ts'],
+  ['Economy', 'npx tsx tools/economy/run.ts 40 --strict'], ['Skins', 'npx tsx tools/skins/check.ts'],
 ];
 const t0 = Date.now(), wide = Number(process.env.JOBS ?? 4), todo = [...JOBS]; let bad = 0;
 const run = ([name, cmd]) => new Promise((ok) => { const t = Date.now(); let out = ''; const p = spawn(cmd, { shell: true, env: { ...process.env, FORCE_COLOR: '0' } }); p.stdout.on('data', (d) => { out += d; }); p.stderr.on('data', (d) => { out += d; });

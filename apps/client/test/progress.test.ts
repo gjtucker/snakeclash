@@ -3,7 +3,7 @@ import { ACHIEVEMENTS, BIOMES, BLADES, SKINS, TRAILS, vipSkin } from '@snake/con
 import type { Outcome } from '@snake/sim';
 import { NEW_STATS, applyRound, bestTier, buyBoosters, buyMonument, buyPack, buySkin, claimDaily, modsFor, newProgress, newTally, spendCakes, unlockText, unlocked } from '../src/game/progress.ts';
 
-const out = (o: Partial<Outcome>): Outcome => ({ win: false, reason: 'devoured', by: 1, q: 0, gateSize: 0, bossStart: 1200, bossLeft: 1200, peak: 100, arenaSeconds: 40, seconds: 40, crownSeconds: 0, kills: 0, coils: 0, riddle: 'none', goldens: 0, bites: 0, hits: 0, ...o });
+const out = (o: Partial<Outcome>): Outcome => ({ win: false, reason: 'devoured', by: 1, q: 0, gateSize: 0, bossStart: 1200, bossLeft: 1200, peak: 100, arenaSeconds: 40, seconds: 40, crownSeconds: 0, kills: 0, coils: 0, goldens: 0, bites: 0, hits: 0, ...o });
 describe('paying a round', () => {
   it('pays exactly 1 coin for a plain loss', () => { const p = newProgress(), r = applyRound(p, 1, out({}), 0, newTally(), 1, 'd'); expect(r.coins.total).toBe(1); expect(p.coins).toBe(1); });
   it('adds a coin for each 20% of the boss, four at most', () => { for (const [peak, coins] of [[239, 1], [240, 2], [480, 3], [720, 4], [960, 5], [5000, 5]] as const) expect(applyRound(newProgress(), 1, out({ peak }), 0, newTally(), 1, 'd').coins.total).toBe(coins); });

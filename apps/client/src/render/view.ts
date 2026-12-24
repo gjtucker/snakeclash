@@ -179,7 +179,7 @@ export class GameView {
   private wear(r: Viewable, dt: number): void {
     let n = 0; const t = this.tail;
     for (let i = 0; i < r.snakes.length && i < MAX_ROWS; i++) {
-      const s = r.snakes[i]!; if (!this.snakes.shown[i] || s.kind === 'boss' || s.kind === 'wave') continue;
+      const s = r.snakes[i]!; if (!this.snakes.shown[i] || s.kind === 'boss') continue;
       const def = packSkin(s.skin).def, d = this.dress(s), blade = d?.blade === undefined ? def.blade : d.blade, trail = d?.trail === undefined ? def.trail : d.trail;
       if (blade) { const it = (this.worn[n] ??= { slot: 0, blade: '', length: 1, radius: 1, palette: def.palette }); it.slot = i; it.blade = blade; it.length = s.length; it.radius = s.radius; it.palette = def.palette; n++; }
       if (trail && s.presence > 0.95 && this.snakes.bodyAt(i, 1, t)) this.trails.emit(trail, t[0]!, t[2]!, Math.atan2(t[5]!, t[4]!), s.radius, s.moved > 0.02, s.dashing, dt, this.trailing[i]!);
