@@ -7,7 +7,7 @@ import type { App } from './app.ts';
 import { btn, fly, page, purse } from './parts.ts';
 /** Only there on a device where BrushQuest hands out gifts. */
 function brushing(app: App): HTMLElement | null {
-  const p = app.p; if (!readBrush()) return null;
+  const p = app.p; if (!readBrush(p)) return null;
   const n = brushWaiting(p), next = p.brush.opened % BRUSH_GIFTS.length, m = bestTier(p).mult;
   const onStore = (e: StorageEvent): void => { if (e.key === BRUSH_KEY) app.refresh(); }; addEventListener('storage', onStore); app.onLeave(() => removeEventListener('storage', onStore));
   const open = btn(app, n > 0 ? 'Open a brushing gift' : 'All opened', () => {

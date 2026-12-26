@@ -25,8 +25,8 @@ export interface Progress {
   skins: string[]; favorites: string[]; skin: string; trail: string; blade: string;
   monuments: number[]; grit: number;
   daily: { next: number; last: string };
-  /** BrushQuest's gift counter on this device, and how many of its gifts were opened here */
-  brush: { id: string; opened: number };
+  /** how many gifts of which BrushQuest counter were opened here, and the newest counter that came in a link */
+  brush: { id: string; opened: number; link: { id: string; earned: number } };
   stats: PlayerStats; achievements: string[]; bossMask: number; biomeMask: number; finished: boolean;
   records: { world: RecordRow[]; size: RecordRow[]; crown: RecordRow[] };
   introDone: boolean;
@@ -35,7 +35,7 @@ export function newProgress(): Progress {
   return {
     coins: 0, gems: 0, cakes: 0, boosters: 0, packs: { appetite: 0, scales: 0, magnet: 0, wind: 0 }, world: 1, picked: 1,
     skins: SKINS.filter((s) => s.tier === 'starter').map((s) => s.id), favorites: [], skin: 'pip', trail: 'skin', blade: 'skin',
-    monuments: BIOMES.map(() => 0), grit: 0, daily: { next: 0, last: '' }, brush: { id: '', opened: 0 }, stats: { ...NEW_STATS }, achievements: [], bossMask: 0, biomeMask: 0, finished: false,
+    monuments: BIOMES.map(() => 0), grit: 0, daily: { next: 0, last: '' }, brush: { id: '', opened: 0, link: { id: '', earned: 0 } }, stats: { ...NEW_STATS }, achievements: [], bossMask: 0, biomeMask: 0, finished: false,
     records: { world: [], size: [], crown: [] }, introDone: false,
   };
 }

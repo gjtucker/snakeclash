@@ -30,7 +30,7 @@ h1, h2 { font-family: var(--display); font-weight: 400; margin: 0; line-height: 
 @keyframes breathe { 50% { transform: scale(1.045); } }
 .title p { font-weight: 800; font-size: calc(18px * var(--fs)); color: var(--paper); background: var(--ink); padding: 6px 16px; border-radius: 12px; }
 .home { position: absolute; inset: 0; pointer-events: none !important; padding: calc(10px + var(--sat)) calc(12px + var(--sar)) calc(12px + var(--sab)) calc(12px + var(--sal)); display: flex; flex-direction: column; justify-content: space-between; } .home button, .home .purses { pointer-events: auto; }
-.home .top { display: grid; grid-template-columns: 1fr auto auto; gap: 8px; align-items: start; }
+.home .top { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; gap: 8px; align-items: start; }
 .whois { display: flex; align-items: center; gap: 8px; text-align: left; justify-self: start; min-height: 52px; max-width: 100%; } .whois .avatar { width: 52px; height: 52px; flex: none; } .whois span { background: var(--paper); border: 2.5px solid var(--ink); border-radius: 0 12px 12px 0; margin-left: -14px; padding: 3px 11px 4px 14px; min-width: 0; } .whois b { display: block; font-weight: 800; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; line-height: 1.15; } .whois small { line-height: 1.1; }
 .corner { display: flex; gap: 8px; } .purses { cursor: pointer; }
 .home .bottom { display: flex; flex-direction: column; align-items: center; gap: 10px; }
@@ -41,7 +41,7 @@ h1, h2 { font-family: var(--display); font-weight: 400; margin: 0; line-height: 
 .launch .btn.go { font-size: calc(38px * var(--fs)); }
 .grit { display: flex; align-items: center; gap: 6px; background: var(--ink); color: var(--paper); border-radius: 12px; padding: 5px 13px 5px 8px; font-size: calc(14px * var(--fs)); } .grit b { color: var(--gold); }
 @media (max-width: 760px) {
-  .home .top { grid-template-columns: 1fr auto; } .purses { grid-column: 1 / -1; grid-row: 2; justify-self: start; }
+  .home .top { grid-template-columns: minmax(0, 1fr) auto; } .purses { grid-column: 1 / -1; grid-row: 2; justify-self: start; }
   .tiles { gap: 8px; width: 100%; justify-content: space-between; } .btn.tile { flex: 1; width: auto; } .launch { grid-template-columns: 1fr 1fr; } .launch .world { grid-column: 1 / -1; } .launch .btn.gold { font-size: calc(17px * var(--fs)); padding: 6px 8px; } .launch .btn.gold .ico { width: 28px; height: 28px; } .launch .btn.gold small { font-size: calc(13px * var(--fs)); }
 }
 @media (max-height: 460px) { .btn.tile { min-height: 52px; flex-direction: row; width: auto; padding: 4px 10px; } .btn.tile .ico { width: 24px; height: 24px; } .home .bottom { gap: 6px; } .logo { font-size: 56px; } .title .btn.big { min-height: 64px; font-size: 30px; } .home .grit { position: absolute; bottom: 140px; } }

@@ -50,6 +50,8 @@
 
 ## Brushing gifts
 - The product owner asked for rewards from BrushQuest, their tooth-brushing game on the same site. BrushQuest writes a counter (`brushquest-gifts-v1`: a random id and how many gifts it gave); this game only reads it and saves how many it opened. One writer each, so two open tabs cannot undo each other, and no codes or server are needed.
-- Nothing shows unless that counter exists. This game never links to BrushQuest, because the plan rules out outside links.
+- Nothing shows unless that counter exists.
+- On an iPad every home-screen icon has its own storage, so two icons may never see each other. BrushQuest therefore opens this game in its own window, with the counter in the link, and one icon holds both. The counter is a running total, so a link can be opened twice, or skipped, without losing or doubling a gift.
+- A toothbrush button leads back to BrushQuest, because a home-screen app has no back button. The plan rules out links to outside sites; this one stays on the same site and only shows for families who use both.
 - Gifts are small on purpose, about the size of a daily gift. They sit outside the economy model, which has no brushing in it.
 - The counter is plain browser storage and can be edited. That is fine for a family; gifts never reach the online server.

@@ -3,7 +3,7 @@ import { Rng, wordName, type Outcome, type Round, type RoundConfig } from '@snak
 import type { GameAudio, SfxId, SfxOptions } from '../audio/index.ts';
 import { GameView } from '../render/view.ts';
 import { HomeScene } from '../render/home-scene.ts';
-import { BRUSH_KEY, brushWaiting } from '../game/brush.ts';
+import { BRUSH_KEY, brushWaiting, takeBrushLink } from '../game/brush.ts';
 import type { QualityId } from '../render/quality.ts';
 import { SaveStore, type SaveData } from '../save/store.ts';
 import { Hud, setMapColors } from '../ui/hud.ts';
@@ -103,7 +103,11 @@ export class App {
   private dressPlayers(): void { const d = this.dress(); this.view.dress = (s) => (s.player === 0 ? d : null); }
 
   // ---------------------------------------------------------------- home
-  start(): void { if (this.p.introDone) this.goHome(); else { this.syncMap(); this.show(title); } if (this.store.recovered) this.toast('Save repaired', 'check', 'The newest copy was damaged, so the one before it was used.'); }
+  start(): void {
+    const linked = takeBrushLink(this.p, location.hash); if (linked) { history.replaceState(null, '', location.pathname + location.search); this.store.save(); }
+    if (linked && this.p.introDone && brushWaiting(this.p) > 0) { this.brushTold = Infinity; void import('./daily.ts').then((m) => { if (this.mode === 'home' && this.depth === 1) this.open(m.daily); }); }
+    if (this.p.introDone) this.goHome(); else { this.syncMap(); this.show(title); } if (this.store.recovered) this.toast('Save repaired', 'check', 'The newest copy was damaged, so the one before it was used.');
+  }
   syncMap(): void { this.map.setMonuments(this.p.monuments); this.map.setSkin(this.p.skin); this.map.setWorld(this.p.picked); }
   goHome(): void {
     this.closeRound(); this.mode = 'home'; this.syncMap(); this.show(home); this.resize(); this.tellBrush();

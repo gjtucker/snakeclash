@@ -5,7 +5,7 @@ import { h } from '../ui/dom.ts';
 import { icon } from '../ui/icons.ts';
 import { affordablePack, dailyReady, playerLevel } from '../game/progress.ts';
 import type { App, Screen } from './app.ts';
-import { brushWaiting } from '../game/brush.ts';
+import { BRUSH_URL, brushWaiting, readBrush } from '../game/brush.ts';
 import { art, avatar, btn, full, purse } from './parts.ts';
 
 const lazy = (app: App, load: () => Promise<Screen>) => (): void => { void load().then((s) => app.open(s)); };
@@ -23,7 +23,7 @@ export function home(app: App): HTMLElement {
   return h('section.home', null,
     h('div.top', null, h('button.whois', { type: 'button', onclick: () => { app.sfx('tap'); open.profile(); }, 'aria-label': 'Your profile' }, avatar(app.save.avatar), h('span', null, h('b', null, app.name), h('small', null, `Level ${playerLevel(p)}`))),
       h('div.purses', { role: 'button', tabindex: 0, 'aria-label': 'Boosters and cakes', onclick: () => { app.sfx('tap'); open.boosters(); } }, purse(app, ['coins', 'gems', 'cakes', 'boosters'])),
-      h('div.corner', null, btn(app, '', open.boards, { icon: 'trophy', label: 'Leaderboards' }), btn(app, '', open.settings, { icon: 'gear', label: 'Settings' }))),
+      h('div.corner', null, readBrush(p) ? btn(app, '', () => { app.store.save(); location.href = BRUSH_URL; }, { icon: 'brush', label: 'Go to BrushQuest' }) : null, btn(app, '', open.boards, { icon: 'trophy', label: 'Leaderboards' }), btn(app, '', open.settings, { icon: 'gear', label: 'Settings' }))),
     h('div.bottom', null,
       h('nav.tiles', null, tile('Skins', 'shirt', open.shop), tile('Upgrades', 'pack', open.packs, affordablePack(p) !== null, 'you can buy one'), tile('Build', 'home', open.build), tile('Daily', 'calendar', open.daily, dailyReady(p, app.today) || brushWaiting(p) > 0, 'a gift is waiting')),
       h('div.launch', null,
