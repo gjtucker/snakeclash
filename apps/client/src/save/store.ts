@@ -89,7 +89,8 @@ export class SaveStore {
     } catch { return null; }
   }
   importCode(code: string): boolean { const d = this.readCode(code); if (!d) return false; this.data = d; this.save(); this.save(); return true; }
-  wipe(): void { for (const k of KEYS) { try { this.box.removeItem(k); } catch { /* storage blocked */ } } this.data = newSave(); this.save(); }
+  /** Forgets everything except which brushing gifts were opened, or starting over would hand them all out again. */
+  wipe(): void { for (const k of KEYS) { try { this.box.removeItem(k); } catch { /* storage blocked */ } } const b = this.data.progress.brush; this.data = newSave(); this.data.progress.brush = b; this.save(); }
 }
 /** Private windows may refuse storage: play on, remember nothing. */
 export function safeStorage(): Pick<Storage, 'getItem' | 'setItem' | 'removeItem'> {

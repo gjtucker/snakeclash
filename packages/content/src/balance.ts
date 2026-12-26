@@ -231,6 +231,18 @@ export const DAILY: readonly DailyReward[] = [
   { coins: 0, gems: 10, cakes: 3, boosters: 0 },
 ];
 
+/**
+ * Gifts for brushing teeth in BrushQuest, opened in this order, round and round. Coins are multiplied like daily coins.
+ * `level` raises the cheapest upgrade by one; BrushQuest hands out two gifts a day at most.
+ */
+export interface BrushGift extends DailyReward { level: number }
+export const BRUSH_GIFTS: readonly BrushGift[] = [
+  { coins: 20, gems: 0, cakes: 0, boosters: 0, level: 0 },
+  { coins: 0, gems: 0, cakes: 1, boosters: 2, level: 0 },
+  { coins: 0, gems: 5, cakes: 0, boosters: 0, level: 0 },
+  { coins: 0, gems: 0, cakes: 0, boosters: 0, level: 1 },
+];
+
 export type TierId = 'starter' | 'easy' | 'rare' | 'epic' | 'legendary' | 'impossible';
 export interface TierDef { id: TierId; name: string; min: number; max: number; mult: number; count: number }
 export const TIERS: readonly TierDef[] = [

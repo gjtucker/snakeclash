@@ -3,6 +3,7 @@ import { Rng, wordName, type Outcome, type Round, type RoundConfig } from '@snak
 import type { GameAudio, SfxId, SfxOptions } from '../audio/index.ts';
 import { GameView } from '../render/view.ts';
 import { HomeScene } from '../render/home-scene.ts';
+import { BRUSH_KEY, brushWaiting } from '../game/brush.ts';
 import type { QualityId } from '../render/quality.ts';
 import { SaveStore, type SaveData } from '../save/store.ts';
 import { Hud, setMapColors } from '../ui/hud.ts';
@@ -35,7 +36,7 @@ export class App {
   /** what this round used, so the results screen and a rematch know */
   last: { opts: StartOptions; seed: number; result: RoundResult; people: Person[] } | null = null;
   private stack: { make: Screen; el: HTMLElement; leave: (() => void)[] }[] = []; private building: (() => void)[] | null = null;
-  private playedSince = 0; private pausedEl: HTMLElement | null = null; private times: number[] = []; private auto: QualityId = 'medium'; private resolution = 1; private drewAfter = false;
+  private playedSince = 0; private brushTold = 0; private pausedEl: HTMLElement | null = null; private times: number[] = []; private auto: QualityId = 'medium'; private resolution = 1; private drewAfter = false;
 
   constructor(canvas: HTMLCanvasElement, ui: HTMLElement, audio: GameAudio, store: SaveStore) {
     this.audio = audio; this.store = store;
@@ -45,6 +46,8 @@ export class App {
     this.hud.root.style.display = 'none'; this.root.append(this.hud.root, this.layer, this.toasts); ui.append(this.root);
     this.hud.pause.addEventListener('click', () => this.pause());
     addEventListener('resize', () => this.resize());
+    // BrushQuest open in another tab just earned a gift
+    addEventListener('storage', (e) => { if (e.key === BRUSH_KEY && this.mode === 'home' && this.depth === 1 && this.p.introDone) { this.refresh(); this.tellBrush(); } });
     addEventListener('pointerdown', () => audio.unlock()); addEventListener('keydown', () => audio.unlock());
     addEventListener('keydown', (e) => { if (e.code === 'Escape' || (e.code === 'KeyP' && this.mode === 'round')) { if (this.mode === 'round') { if (this.pausedEl) this.resume(); else this.pause(); } else this.back(); } });
     document.addEventListener('visibilitychange', () => { if (document.hidden) { if (this.mode === 'round') this.pause(); store.save(); audio.suspend(); } else audio.resume(); });
@@ -103,9 +106,11 @@ export class App {
   start(): void { if (this.p.introDone) this.goHome(); else { this.syncMap(); this.show(title); } if (this.store.recovered) this.toast('Save repaired', 'check', 'The newest copy was damaged, so the one before it was used.'); }
   syncMap(): void { this.map.setMonuments(this.p.monuments); this.map.setSkin(this.p.skin); this.map.setWorld(this.p.picked); }
   goHome(): void {
-    this.closeRound(); this.mode = 'home'; this.syncMap(); this.show(home); this.resize();
+    this.closeRound(); this.mode = 'home'; this.syncMap(); this.show(home); this.resize(); this.tellBrush();
     if (this.save.settings.breaks && this.playedSince > BREAK_AFTER) { this.playedSince = 0; this.toast('Time for a stretch?', 'clock', 'You have played for a while. Your snake will wait right here.'); }
   }
+  /** Says once per gift that one is waiting; after that only the dot on Daily shows it. */
+  private tellBrush(): void { const n = brushWaiting(this.p); if (n > this.brushTold) this.toast(n === 1 ? 'A brushing gift is here' : `${n} brushing gifts are here`, 'brush', 'Open it under Daily.'); this.brushTold = n; }
   private tapWorld(x: number, y: number): void {
     if (this.mode === 'home' && this.depth === 1 && this.p.introDone) {
       const hit = this.map.pick(x, y); if (!hit) return;

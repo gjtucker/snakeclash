@@ -158,3 +158,4 @@ h1, h2 { font-family: var(--display); font-weight: 400; margin: 0; line-height: 
 .btn.off.big, .btn.off.go { text-shadow: none; } .btn.off { text-shadow: none !important; }
 @media (max-width: 560px) { .names { grid-template-columns: 1fr 1fr; } .names .btn { grid-column: 1 / -1; } }
 @media (max-height: 460px) { .loadout .note { padding: 4px 10px; font-size: calc(14px * var(--fs)); line-height: 1.2; } .loadout .booster { min-height: 44px; padding: 3px 8px; } .loadout .scroll { gap: 5px 14px; } .loadout h2 { font-size: calc(17px * var(--fs)); } }
+.brushing { margin: 14px 0 18px; padding-bottom: 20px; border-bottom: 2.5px dashed var(--deep); } .brushing h2 { display: flex; align-items: center; gap: 8px; margin: 0; } .brushing h2 b { margin-left: auto; font: 700 calc(15px * var(--fs)) var(--text); } .brushing .day { min-height: 84px; } .brushing .day:last-child { grid-column: auto; } .brushing > .btn { width: 100%; margin-top: 12px; }

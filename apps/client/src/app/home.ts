@@ -5,6 +5,7 @@ import { h } from '../ui/dom.ts';
 import { icon } from '../ui/icons.ts';
 import { affordablePack, dailyReady, playerLevel } from '../game/progress.ts';
 import type { App, Screen } from './app.ts';
+import { brushWaiting } from '../game/brush.ts';
 import { art, avatar, btn, full, purse } from './parts.ts';
 
 const lazy = (app: App, load: () => Promise<Screen>) => (): void => { void load().then((s) => app.open(s)); };
@@ -24,7 +25,7 @@ export function home(app: App): HTMLElement {
       h('div.purses', { role: 'button', tabindex: 0, 'aria-label': 'Boosters and cakes', onclick: () => { app.sfx('tap'); open.boosters(); } }, purse(app, ['coins', 'gems', 'cakes', 'boosters'])),
       h('div.corner', null, btn(app, '', open.boards, { icon: 'trophy', label: 'Leaderboards' }), btn(app, '', open.settings, { icon: 'gear', label: 'Settings' }))),
     h('div.bottom', null,
-      h('nav.tiles', null, tile('Skins', 'shirt', open.shop), tile('Upgrades', 'pack', open.packs, affordablePack(p) !== null, 'you can buy one'), tile('Build', 'home', open.build), tile('Daily', 'calendar', open.daily, dailyReady(p, app.today), 'a gift is waiting')),
+      h('nav.tiles', null, tile('Skins', 'shirt', open.shop), tile('Upgrades', 'pack', open.packs, affordablePack(p) !== null, 'you can buy one'), tile('Build', 'home', open.build), tile('Daily', 'calendar', open.daily, dailyReady(p, app.today) || brushWaiting(p) > 0, 'a gift is waiting')),
       h('div.launch', null,
         h('button.world', { type: 'button', onclick: () => { app.sfx('tap'); open.worlds(); }, 'aria-label': `World ${full(w)}, choose another` }, art('biome', biomeArt(b.id)), h('span', null, h('b', { class: w > 99999 ? 'long' : '' }, `World ${full(w)}`), h('small', null, b.name)), h('em', null, art('boss', bossArt(boss.id)), h('span', null, h('b', null, shortNumber(bossSize(w))), h('small', null, mod === 'none' ? boss.name : `${app.modName(mod)}`)))),
         btn(app, 'Play', open.loadout, { tone: 'go', size: 'big' }),

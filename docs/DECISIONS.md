@@ -47,3 +47,9 @@
 - The product owner asked for this: Riddle Waves were in the plan by mistake. `docs/PRD.md` stays as delivered; this entry overrules it.
 - Golden fruit takes over as the source of cakes: the first one eaten in a solo round holds one. Somebody who caught both every round and got two cakes would rush past several economy targets.
 - Without riddle snakes biting and distracting, people met the boss about 11% bigger, and strong players had an Epic skin before the first hour. Pellets and clusters feed 6% less to bring the tested difficulty back.
+
+## Brushing gifts
+- The product owner asked for rewards from BrushQuest, their tooth-brushing game on the same site. BrushQuest writes a counter (`brushquest-gifts-v1`: a random id and how many gifts it gave); this game only reads it and saves how many it opened. One writer each, so two open tabs cannot undo each other, and no codes or server are needed.
+- Nothing shows unless that counter exists. This game never links to BrushQuest, because the plan rules out outside links.
+- Gifts are small on purpose, about the size of a daily gift. They sit outside the economy model, which has no brushing in it.
+- The counter is plain browser storage and can be edited. That is fine for a family; gifts never reach the online server.

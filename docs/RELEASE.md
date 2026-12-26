@@ -5,6 +5,7 @@
 ## What is built
 - **Solo:** arena rounds with bots, crown, coils, combos, and golden fruit, then one of six bosses with 12 attacks and 8 modifiers. Worlds 1 to 1,000,000,000, warp, Grit, rematch, an ending.
 - **Economy:** coins, gems, cakes, boosters, four upgrades, daily gifts, six monuments in three stages.
+- **Brushing gifts (added on request):** BrushQuest can hand out small gifts for finished brushings, in the same browser on the same device. Off until a parent turns it on there. Not part of the economy measurements.
 - **Collection:** 63 handmade skins, 20,000 numbered VIP skins, 20 trails, 14 blades, devour effects, entrances, victory poses, crowns.
 - **Online:** Crown Arena for 12 with private rooms, quick play, reconnecting and leaderboards. The same mode works offline with bots.
 - **Around it:** profile, avatar and name editing, 47 achievements, leaderboards, settings, save codes, installable offline build, one-file build, Dockerfile.
