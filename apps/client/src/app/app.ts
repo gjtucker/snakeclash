@@ -46,6 +46,7 @@ export class App {
     this.hud.root.style.display = 'none'; this.root.append(this.hud.root, this.layer, this.toasts); ui.append(this.root);
     this.hud.pause.addEventListener('click', () => this.pause());
     addEventListener('resize', () => this.resize());
+    addEventListener('vite:preloadError', () => { void this.partMissing(); });
     // BrushQuest open in another tab just earned a gift
     addEventListener('storage', (e) => { if (e.key === BRUSH_KEY && this.mode === 'home' && this.depth === 1 && this.p.introDone) { this.refresh(); this.tellBrush(); } });
     addEventListener('pointerdown', () => audio.unlock()); addEventListener('keydown', () => audio.unlock());
@@ -79,7 +80,7 @@ export class App {
   onLeave(f: () => void): void { this.building?.push(f); }
   private build(make: Screen): { make: Screen; el: HTMLElement; leave: (() => void)[] } { const leave: (() => void)[] = []; const was = this.building; this.building = leave; const el = make(this); this.building = was; return { make, el, leave }; }
   private drop(s: { el: HTMLElement; leave: (() => void)[] }): void { for (const f of s.leave) f(); s.el.remove(); }
-  open(make: Screen): void { const top = this.stack[this.stack.length - 1]; if (top) top.el.inert = true; const s = this.build(make); this.stack.push(s); this.layer.append(s.el); this.sfx('open'); (s.el.querySelector<HTMLElement>('.sheet') ?? s.el.querySelector<HTMLElement>('.btn'))?.focus({ preventScroll: true }); }
+  open(make: Screen): void { const top = this.stack[this.stack.length - 1], s = this.build(make); if (top) top.el.inert = true; this.stack.push(s); this.layer.append(s.el); this.sfx('open'); (s.el.querySelector<HTMLElement>('.sheet') ?? s.el.querySelector<HTMLElement>('.btn'))?.focus({ preventScroll: true }); }
   /** Swaps the whole stack for one screen. */
   show(make: Screen): void { while (this.stack.length) this.drop(this.stack.pop()!); const s = this.build(make); this.stack.push(s); this.layer.append(s.el); }
   back(): void { if (this.stack.length < 2) return; this.drop(this.stack.pop()!); this.refresh(); }
@@ -88,6 +89,12 @@ export class App {
     const old = this.stack.pop(); if (!old) return;
     const at = [...old.el.querySelectorAll('.scroll')].map((e) => e.scrollTop), s = this.build(old.make); s.el.classList.add('still');
     old.el.replaceWith(s.el); for (const f of old.leave) f(); this.stack.push(s); s.el.querySelectorAll('.scroll').forEach((e, i) => { e.scrollTop = at[i] ?? 0; });
+  }
+  /** A screen's code did not load: the site was updated under this page, or there is no connection. Never leave a tap without an answer. */
+  private async partMissing(): Promise<void> {
+    const KEY = 'snake.restarted', there = await fetch('./', { cache: 'no-store' }).then((r) => r.ok, () => false); this.store.save();
+    try { if (there && this.mode !== 'round' && Date.now() - Number(sessionStorage.getItem(KEY) ?? 0) > 20000) { sessionStorage.setItem(KEY, String(Date.now())); location.reload(); return; } } catch { /* storage blocked: say it instead */ }
+    this.sfx('deny'); this.toast('That did not load', 'world', 'Check the connection, then try again.');
   }
   get depth(): number { return this.stack.length; }
   toast(text: string, ic = 'star', small = ''): void { const e = h('div.toast', null, icon(ic, 30), h('span', null, h('b', null, text), small ? h('small', null, small) : null)); this.toasts.append(e); if (this.toasts.children.length > (this.mode === 'home' ? 1 : 3)) this.toasts.firstElementChild!.remove(); setTimeout(() => e.classList.add('bye'), 3200); setTimeout(() => e.remove(), 3600); }

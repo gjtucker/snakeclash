@@ -18,10 +18,11 @@ export const pwa = (): Plugin => ({
     for (const f of readdirSync(root + 'public')) h.update(readFileSync(root + 'public/' + f));
     const icon = (s: number, purpose: string): object => ({ src: `./icon-${s}.png`, sizes: `${s}x${s}`, type: 'image/png', purpose });
     this.emitFile({ type: 'asset', fileName: 'app.webmanifest', source: JSON.stringify({ name: GAME_TITLE, short_name: GAME_TITLE, description: 'Eat, grow, take the crown, then face a boss that is bigger than you.', start_url: './', scope: './', display: 'fullscreen', background_color: '#5d8a7a', theme_color: '#5d8a7a', orientation: 'any', categories: ['games', 'kids'], icons: [icon(192, 'any'), icon(512, 'any'), icon(512, 'maskable')] }) });
+    // An open page still asks for the files of its own build after an update, so the build before this one stays.
     this.emitFile({ type: 'asset', fileName: 'sw.js', source: `const C='snake-${h.digest('hex').slice(0, 12)}',F=${JSON.stringify(['./', './app.webmanifest', ...files])};
 self.addEventListener('install',e=>e.waitUntil(caches.open(C).then(c=>c.addAll(F.map(f=>new Request(f,{cache:'reload'})))).then(()=>self.skipWaiting())));
-self.addEventListener('activate',e=>e.waitUntil(caches.keys().then(k=>Promise.all(k.filter(x=>x.startsWith('snake-')&&x!==C).map(x=>caches.delete(x)))).then(()=>self.clients.claim())));
+self.addEventListener('activate',e=>e.waitUntil(caches.keys().then(k=>Promise.all(k.filter(x=>x.startsWith('snake-')&&x!==C).slice(0,-1).map(x=>caches.delete(x)))).then(()=>self.clients.claim())));
 self.addEventListener('fetch',e=>{const u=new URL(e.request.url);if(e.request.method!=='GET'||u.origin!==location.origin||u.pathname.startsWith('/api')||u.pathname.startsWith('/ws'))return;
-e.respondWith(caches.open(C).then(c=>c.match(e.request.mode==='navigate'?'./':e.request,{ignoreSearch:true}).then(r=>r||fetch(e.request))));});` });
+e.respondWith(caches.open(C).then(c=>c.match(e.request.mode==='navigate'?'./':e.request,{ignoreSearch:true})).then(r=>r||(e.request.mode==='navigate'?null:caches.match(e.request,{ignoreSearch:true}))).then(r=>r||fetch(e.request)));});` });
   },
 });

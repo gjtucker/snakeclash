@@ -5,7 +5,7 @@
  * Screenshots go to artifacts/playtest/. Frame rates here mean nothing: this draws in software.
  */
 import { execSync, spawn } from 'node:child_process';
-import { existsSync, mkdirSync, mkdtempSync, rmSync } from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import type { Page } from 'playwright';
@@ -118,6 +118,18 @@ const PARTS: Record<string, () => Promise<void>> = {
     const w = await serveFolder(dir), p = await open('offline', '', PHONE, w.url); await until(p, 'navigator.serviceWorker && navigator.serviceWorker.controller'); await p.waitForTimeout(1500);
     w.stop(); if (await fetch(w.url).then(() => true, () => false)) bad('offline', 'the server is still there'); await p.reload(); await p.locator('.btn.go').first().dispatchEvent('click'); await p.waitForSelector('.hud', { state: 'visible' }); await p.waitForTimeout(6000); await shot(p, 'offline');
     if (!(await p.textContent('.hud-size'))) bad('offline', 'no size on screen'); say(`offline: server gone, page reloaded, playing at size ${await p.textContent('.hud-size')}`); await p.context().close(); rmSync(dir, { recursive: true, force: true });
+  },
+  /** the site is updated while the game is open: every button must still answer */
+  async update() {
+    const dir = mkdtempSync(join(tmpdir(), 'snake-update-')); execSync(`npx vite build --config apps/client/vite.config.ts --outDir ${dir} --emptyOutDir`, { stdio: 'ignore' });
+    const w = await serveFolder(dir), c = await b.newContext({ viewport: PHONE, hasTouch: true }), p = await c.newPage(), tap = (q: string): Promise<void> => p.locator(q).first().dispatchEvent('click'); p.setDefaultTimeout(20000);
+    await p.goto(w.url); await until(p, 'navigator.serviceWorker && navigator.serviceWorker.controller'); await tap('.btn.go'); await p.waitForSelector('.hud-time', { state: 'visible' }); await tap('.hud-pause'); await tap('.btn:has-text("Leave")'); await p.waitForSelector('.launch');
+    // the "new build": other names for two screens
+    let sw = readFileSync(join(dir, 'sw.js'), 'utf8').replace(/snake-[0-9a-f]{12}/, 'snake-000000000000'); for (const f of readdirSync(join(dir, 'assets'))) if (/^(loadout|shop)-/.test(f)) { rmSync(join(dir, 'assets', f)); sw = sw.replace(`"./assets/${f}",`, ''); } writeFileSync(join(dir, 'sw.js'), sw);
+    await p.evaluate('window.__same = 1; navigator.serviceWorker.getRegistration().then((r) => r.update())'); await until(p, `caches.keys().then((k) => k.includes('snake-000000000000'))`); await p.waitForTimeout(1000);
+    await tap('.launch .btn.go'); await p.waitForSelector('.page').catch(() => bad('update', 'Play does nothing after an update')); if (!(await p.evaluate('window.__same'))) bad('update', 'the page restarted although the old files were kept'); await tap('button[aria-label="Back"]');
+    await p.evaluate('caches.keys().then((k) => Promise.all(k.map((x) => caches.delete(x))))'); await tap('.tile:has-text("Skins")'); await p.waitForFunction('!window.__same && document.querySelector(".launch")').catch(() => bad('update', 'a missing screen leaves the button dead'));
+    say('update: buttons answer with the old files kept, and with them gone'); await c.close(); w.stop(); rmSync(dir, { recursive: true, force: true });
   },
   /** the one-file build, from disk, without a server */
   async single() {

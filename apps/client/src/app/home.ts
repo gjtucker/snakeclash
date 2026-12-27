@@ -8,7 +8,8 @@ import type { App, Screen } from './app.ts';
 import { BRUSH_URL, brushWaiting, readBrush } from '../game/brush.ts';
 import { art, avatar, btn, full, purse } from './parts.ts';
 
-const lazy = (app: App, load: () => Promise<Screen>) => (): void => { void load().then((s) => app.open(s)); };
+const lazy = (app: App, load: () => Promise<Screen>) => (): void => { // On a slow line people tap twice: only the first one counts.
+  void load().then((s) => { if (app.mode === 'home' && app.depth === 1) app.open(s); }, () => { /* App says so */ }); };
 export const logo = (): HTMLElement => h('h1.logo', { 'aria-label': GAME_TITLE }, GAME_TITLE.split(' ').map((w, i) => h('span', { class: `w${i}` }, [...w].map((c, j) => h('i', { style: { '--n': String(j) } as unknown as CSSStyleDeclaration }, c)))));
 
 /** The very first screen: a name and one button. */

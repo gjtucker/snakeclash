@@ -55,3 +55,6 @@
 - A toothbrush button leads back to BrushQuest, because a home-screen app has no back button. The plan rules out links to outside sites; this one stays on the same site and only shows for families who use both.
 - Gifts are small on purpose, about the size of a daily gift. They sit outside the economy model, which has no brushing in it.
 - The counter is plain browser storage and can be edited. That is fine for a family; gifts never reach the online server.
+
+## Updates while the game is open
+- Screens load their code when first opened. After an update the browser removed the files of the build before, and a page still open from that build had dead buttons until it was reopened. The service worker now keeps one older build, and if a screen's code is missing anyway, the game saves and restarts itself, or says so when there is no connection. `npm run playtest -- update` checks both.
