@@ -147,7 +147,7 @@ export class Hud {
 
   private drawTop(r: HudRound, me: Snake): void {
     const fighting = r.phase === 'boss' && r.boss;
-    const left = r.phase === 'arena' ? r.arenaSeconds - r.clock : r.phase === 'boss' ? ARENA.bossSeconds - r.clock : r.phase === 'countdown' ? r.arenaSeconds : 0;
+    const left = r.phase === 'arena' ? r.arenaSeconds - r.clock : r.phase === 'boss' ? r.level.bossSeconds - r.clock : r.phase === 'countdown' ? r.arenaSeconds : 0;
     setText(this.timer, r.phase === 'gate' ? 'Boss!' : `${Math.floor(Math.max(0, Math.ceil(left)) / 60)}:${String(Math.max(0, Math.ceil(left)) % 60).padStart(2, '0')}`);
     this.timer.className = 'hud-time' + (left < 10.5 && r.phase !== 'gate' ? ' hurry' : '');
     const solo = r.cfg.mode === 'solo', over = r.phase === 'over';

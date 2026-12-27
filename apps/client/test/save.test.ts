@@ -14,6 +14,10 @@ describe('the save', () => {
     expect(d.version).toBe(VERSION); expect(d.progress.coins).toBe(9); expect(d.progress.cakes).toBe(4); expect(d.progress.world).toBe(30); expect(d.progress.trail).toBe('notes'); expect(d.progress.stats.rounds).toBe(40);
     expect(d.progress.achievements).toEqual(['king1', 'combo30']); expect(JSON.stringify(d)).not.toMatch(/riddle/i);
   });
+  it('turns the old relaxed switch into a difficulty, and mends one it does not know', () => {
+    const at = (version: number, settings: object): string => unpack(seal({ version, progress: {}, settings }))!.settings.difficulty;
+    expect(at(3, { relaxed: true })).toBe('relaxed'); expect(at(3, { relaxed: false })).toBe('normal'); expect(at(1, {})).toBe('normal'); expect(at(4, { difficulty: 'hard' })).toBe('hard'); expect(at(4, { difficulty: 'toString' })).toBe('normal');
+  });
   it('refuses saves from a newer game', () => { expect(unpack(seal({ version: 99, progress: {}, settings: {} }))).toBeNull(); });
   it('moves by code, and says no to a broken one', () => { const a = new SaveStore(box); a.data.progress.gems = 77; const code = a.exportCode(), b = new SaveStore(new Box()); expect(b.importCode(code)).toBe(true); expect(b.data.progress.gems).toBe(77); for (const bad of ['', 'SC1-', code.slice(0, -9), code.replace('SC1', 'XX1'), 'hello']) expect(b.importCode(bad)).toBe(false); expect(b.data.progress.gems).toBe(77); expect(b.importCode(` ${code.slice(0, 40)}\n${code.slice(40)} `)).toBe(true); });
   it('keeps playing when storage is blocked', () => { const no = { getItem: vi.fn(() => { throw new Error('no'); }), setItem: vi.fn(() => { throw new Error('full'); }), removeItem: vi.fn() }; const s = new SaveStore(no); expect(() => s.save()).not.toThrow(); });

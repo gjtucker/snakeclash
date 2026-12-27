@@ -60,9 +60,9 @@ export interface RoundResult {
 }
 function pushRecord(list: RecordRow[], row: RecordRow): void { list.push(row); list.sort((a, b) => b.value - a.value); if (list.length > 10) list.length = 10; }
 
-export function applyRound(p: Progress, world: number, o: Outcome, cakes: number, tally: RoundTally, scale: number, day: string, rematch = false): RoundResult {
+export function applyRound(p: Progress, world: number, o: Outcome, cakes: number, tally: RoundTally, scale: number, day: string, rematch = false, extra = 0): RoundResult {
   const s = p.stats, reached = Math.max(o.peak, o.gateSize) / o.bossStart;
-  const coins = coinsFor({ win: o.win, seconds: rematch ? 0 : o.seconds, minSeconds: ARENA.minPaySeconds, reached, tierMult: bestTier(p).mult, monumentStages: stages(p), cakes: 0 });
+  const coins = coinsFor({ win: o.win, seconds: rematch ? 0 : o.seconds, minSeconds: ARENA.minPaySeconds, reached, tierMult: bestTier(p).mult, monumentStages: stages(p), cakes: 0, extra });
   const to = o.win ? nextWorld(world, o.q) : world, gems = o.win ? gemsForWin(world, to) : 0, before = p.grit, firstWin = o.win && s.wins === 0;
   p.coins += coins.total; p.gems += gems; p.cakes = Math.min(ECONOMY.cakeMax, p.cakes + cakes);
   if (o.win) { p.grit = 0; if (to > p.world) p.world = to; p.picked = to; s.wins++; s.streak++; s.bestStreak = Math.max(s.bestStreak, s.streak); } else if (!rematch) { p.grit = Math.min(6, p.grit + 1); s.streak = 0; }

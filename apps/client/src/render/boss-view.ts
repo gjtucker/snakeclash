@@ -4,7 +4,7 @@
  * (spine texture, data texture, head matrix), so body, head and shadow stay the shared draw calls.
  */
 import * as THREE from 'three';
-import { BOSS, RELAXED, type AttackId } from '@snake/content';
+import { BOSS, type AttackId } from '@snake/content';
 import { TAU, wrap, type BossBrain, type Snake } from '@snake/sim';
 import { BODY_VERTEX_HEAD, DATA_N, ROW_DATA, SPINE_N } from './skin-shader.ts';
 import { MAX_ROWS, type SnakeRenderer } from './snakes.ts';
@@ -268,7 +268,7 @@ export class BossView {
     const dk = row * DATA_N * 4, sp = this.sp = this.spine; this.o = row * SPINE_N * 4; const o = this.o;
     if (!diving) { this.saved.set(sp.subarray(o, o + SPINE_N * 4)); this.savedData.set(D.subarray(dk, dk + DATA_N * 4)); this.savedR = R; this.savedL = L; this.savedYaw = s.heading; }
     const yaw = this.savedYaw, warn = b.state === 'warn', atk = b.state === 'attack', enter = b.state === 'enter', stun = b.state === 'stun', dazed = b.state === 'dazed';
-    const base = (b.raging ? BOSS.enragedWarnSeconds : BOSS.warnSeconds) * (r.cfg.relaxed ? RELAXED.bossWarn : 1) * (r.modifier === 'swift' ? 0.88 : 1), wp = warn ? clamp01(b.clock / base) : 0;
+    const base = (b.raging ? BOSS.enragedWarnSeconds : BOSS.warnSeconds) * r.level.bossWarn * (r.modifier === 'swift' ? 0.88 : 1), wp = warn ? clamp01(b.clock / base) : 0;
 
     // Mood: everything eases, so states flow into each other.
     const k = 1 - Math.exp(-dt * 9), toward = (cur: number, goal: number, q = k): number => cur + (goal - cur) * q;

@@ -45,12 +45,14 @@ export interface CoinInput {
   /** best size reached / boss size */
   reached: number;
   tierMult: number; monumentStages: number; cakes: number;
+  /** what the difficulty adds to a win */
+  extra?: number;
 }
 export interface CoinResult { base: number; bonus: number; tierMult: number; monumentMult: number; cakeMult: number; beforeCakes: number; total: number }
 export function monumentMultiplier(stages: number): number { return 1 + MONUMENT.coinBonus * stages; }
 export function coinsFor(i: CoinInput): CoinResult {
   const paid = i.win || i.seconds >= i.minSeconds;
-  const base = !paid ? 0 : i.win ? ECONOMY.winCoins : ECONOMY.lossCoins;
+  const base = !paid ? 0 : i.win ? ECONOMY.winCoins + (i.extra ?? 0) : ECONOMY.lossCoins;
   const bonus = !paid || i.win ? 0 : clamp(Math.floor(i.reached / ECONOMY.lossBonusStep + 1e-9), 0, ECONOMY.lossBonusMax);
   const monumentMult = monumentMultiplier(i.monumentStages);
   const cakeMult = 1 + clamp(Math.floor(i.cakes), 0, ECONOMY.cakesPerRound);

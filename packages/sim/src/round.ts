@@ -1,6 +1,6 @@
 import {
-  ARENA, BIOMES, BOOSTER, BOT, BOSS, BOSSES, COIL, CONTACT, CROWN, DT, ECONOMY, FOOD, RELAXED, SNAKE, WORLD,
-  type BiomeDef, type BossDef, type BossId, type ModifierId,
+  ARENA, BIOMES, BOOSTER, BOT, BOSS, BOSSES, COIL, CONTACT, CROWN, DT, ECONOMY, FOOD, DIFFICULTY, GENTLE_SKILL, SNAKE, WORLD,
+  type BiomeDef, type BossDef, type BossId, type DifficultyDef, type DifficultyId, type ModifierId,
 } from '@snake/content';
 import { PI, Rng, TAU, clamp, datan2, dcos, dsin, wrap } from './dmath.ts';
 import { EventList } from './events.ts';
@@ -25,7 +25,8 @@ export interface RoundConfig {
   seed: number; world: number; mode: Mode; players: PlayerSetup[];
   bots?: number; botNames?: readonly string[]; botSkins?: readonly string[];
   biome?: number; boss?: BossId; modifier?: ModifierId;
-  relaxed?: boolean;
+  /** Normal when left out */
+  difficulty?: DifficultyId;
   /** first ever round: fewer, gentler snakes and staged situations */
   intro?: boolean;
   /** skip the arena and fight at this relative size (rematch, tests) */
@@ -56,6 +57,7 @@ export class Round {
   readonly zones: Zone[] = [];
   readonly hazards = new HazardPool();
   readonly biome: BiomeDef; readonly biomeIndex: number;
+  readonly level: DifficultyDef;
   readonly bossDef: BossDef; readonly modifier: ModifierId;
   readonly world: number; readonly scale: number; readonly bossRel: number;
   readonly speed: number;
@@ -103,7 +105,7 @@ export class Round {
     this.biome = BIOMES[this.biomeIndex]!;
     this.bossDef = cfg.boss ? BOSSES.find((b) => b.id === cfg.boss)! : bossOf(this.world);
     this.modifier = cfg.modifier ?? modifierOf(this.world);
-    this.speed = cfg.relaxed ? RELAXED.speed : 1;
+    this.level = DIFFICULTY[cfg.difficulty ?? 'normal']; this.speed = this.level.speed;
     this.arenaSeconds = cfg.arenaSeconds ?? (cfg.mode === 'crown' ? ARENA.crownSeconds : ARENA.seconds);
     this.food = new Food(ARENA.radius + 4);
     this.bodyGrid = new Grid(ARENA.radius + 4, 4, MAX_SEG);
@@ -187,7 +189,7 @@ export class Round {
     for (let t = 0; t < 8 && c.players.some((q) => q.skin === s.skin); t++) s.skin = c.botSkins?.length ? rng.pick(c.botSkins) : 'none';
     const roll = rng.next();
     s.brain = c.intro ? 'grazer' : this.pickBrain(roll);
-    s.skill = c.relaxed || c.intro ? RELAXED.botSkill * rng.range(0.5, 1.2) : clamp(rng.range(0.25, 0.8) + Math.min(0.15, this.world * 0.004), 0, 0.95);
+    s.skill = this.level.gentle || c.intro ? GENTLE_SKILL * rng.range(0.5, 1.2) : clamp(rng.range(0.25, 0.8) + Math.min(0.15, this.world * 0.004), 0, 0.95);
     let size: number;
     if (c.mode === 'crown') size = this.comeback();
     else if (first) size = SNAKE.startSize * (c.intro ? rng.range(0.55, 1.45) : 0.55 + 1.7 * rng.next() * rng.next() + rng.range(0, 0.3));
@@ -401,7 +403,7 @@ export class Round {
       }
       case 'boss': {
         const p = this.snakes[0]!;
-        if (this.clock >= ARENA.bossSeconds) this.end(false, 'timeout', this.bossSlot);
+        if (this.clock >= this.level.bossSeconds) this.end(false, 'timeout', this.bossSlot);
         else if (p.size < this.gateSize * BOSS.loseShare) { this.killSnake(p, null); this.end(false, 'beaten', this.bossSlot); }
         break;
       }
@@ -622,6 +624,7 @@ export class Round {
   grow(s: Snake, amount: number, food: boolean): number {
     const m = s.mods;
     let g = amount * m.all * (food ? m.food : 1);
+    if (s.kind === 'player' && this.cfg.mode === 'solo') g *= this.level.growth;
     if (this.played < m.frenzyUntil) g *= BOOSTER.frenzyFactor;
     let extra = 0;
     if (this.cfg.mode === 'solo' && this.phase === 'arena') {

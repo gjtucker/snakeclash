@@ -141,14 +141,14 @@ export class App {
     const mods = modsFor(p);
     this.closeRound(); this.mode = 'round'; while (this.stack.length) this.drop(this.stack.pop()!);
     this.hud.root.style.display = ''; this.previews.pause();
-    const cfg: RoundConfig = { seed, world, mode: 'solo', players: [{ name: this.name, skin: p.skin, mods, headStart: has('head'), frenzy: has('frenzy'), lure: has('lure'), pilot: o.pilot }], botNames: BOT_NAMES, botSkins: App.BOT_SKINS, relaxed: this.save.settings.relaxed, intro: !p.introDone, bossAt: o.rematchAt ?? (o.rel === undefined ? undefined : o.rel * bossRelative(world)), biome: o.biome, arenaSeconds: o.arenaSeconds, boss: o.boss, modifier: o.modifier };
+    const cfg: RoundConfig = { seed, world, mode: 'solo', players: [{ name: this.name, skin: p.skin, mods, headStart: has('head'), frenzy: has('frenzy'), lure: has('lure'), pilot: o.pilot }], botNames: BOT_NAMES, botSkins: App.BOT_SKINS, difficulty: this.save.settings.difficulty, intro: !p.introDone, bossAt: o.rematchAt ?? (o.rel === undefined ? undefined : o.rel * bossRelative(world)), biome: o.biome, arenaSeconds: o.arenaSeconds, boss: o.boss, modifier: o.modifier };
     if (has('shield')) mods.shield = 1;
     const s = new Session({ view: this.view, hud: this.hud, audio: this.audio, input: this.input, buzz: this.buzz }, cfg, (out, r) => this.finish(out, r, s, o, seed));
     this.session = s; s.teach = this.p.stats.rounds < 3; s.first = this.p.stats.rounds === 0; this.resize(); this.dressPlayers(); this.view.perform('enter', 0);
   }
   private finish(out: Outcome, r: Round, s: Session, o: StartOptions, seed: number): void {
     const rematch = o.rematchAt !== undefined;
-    const cakes = (r.cakes[0] ?? 0), res = applyRound(this.p, r.world, out, cakes, s.tally, r.scale, this.today, rematch), people = this.people(r);
+    const cakes = (r.cakes[0] ?? 0), res = applyRound(this.p, r.world, out, cakes, s.tally, r.scale, this.today, rematch, r.level.winCoins), people = this.people(r);
     this.playedSince += out.seconds; this.store.save(); this.last = { opts: o, seed, result: res, people };
     this.mode = 'after'; this.drewAfter = false; this.input.enabled = false; this.hud.root.style.display = 'none';
     const input: ResultsInput = { result: res, people, rematchAt: !out.win && !rematch && out.gateSize > 0 ? out.gateSize : null };
@@ -201,7 +201,7 @@ export class App {
   /** The same mode against bots, right here in the page. */
   async playArenaAlone(o: StartOptions = {}): Promise<void> {
     const m = await import('./online.ts'), seed = o.seed ?? (crypto.getRandomValues(new Uint32Array(1))[0]! >>> 0); this.closeRound(); this.mode = 'round'; while (this.stack.length) this.drop(this.stack.pop()!); this.previews.pause(); this.hud.root.style.display = '';
-    const cfg: RoundConfig = { seed, world: 1, mode: 'crown', players: [{ name: this.name, skin: this.p.skin, pilot: o.pilot }], botNames: BOT_NAMES, botSkins: App.BOT_SKINS, biome: seed % BIOMES.length, relaxed: this.save.settings.relaxed, arenaSeconds: o.arenaSeconds };
+    const cfg: RoundConfig = { seed, world: 1, mode: 'crown', players: [{ name: this.name, skin: this.p.skin, pilot: o.pilot }], botNames: BOT_NAMES, botSkins: App.BOT_SKINS, biome: seed % BIOMES.length, difficulty: this.save.settings.difficulty, arenaSeconds: o.arenaSeconds };
     this.session = new Session({ view: this.view, hud: this.hud, audio: this.audio, input: this.input, buzz: this.buzz }, cfg, (_out, r) => {
       const who = this.people(r), rows = r.snakes.filter((s) => s.kind === 'bot' || s.kind === 'player').map((s) => { const p = who.find((x) => x.id === s.id)!; return { name: p.name, bot: p.bot, you: p.me, crown: s.crownTime, best: s.peak, skin: s.skin, avatar: p.avatar, level: p.level, recordBest: Math.max(p.best, s.peak), recordCrown: Math.max(p.crown, s.crownTime) }; }).sort((a, b) => b.crown - a.crown || b.best - a.best);
       const place = rows.findIndex((x) => x.you) + 1, e = { rows, place, coins: place <= 3 ? ECONOMY.winCoins : ECONOMY.lossCoins, nextAt: 0 }, paid = m.payArena(this.p, e, o.arenaSeconds ?? ARENA.crownSeconds, this.today); this.arenaOver((a) => m.arenaResults(a, e, paid, true));

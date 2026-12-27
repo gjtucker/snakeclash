@@ -58,3 +58,11 @@
 
 ## Updates while the game is open
 - Screens load their code when first opened. After an update the browser removed the files of the build before, and a page still open from that build had dead buttons until it was reopened. The service worker now keeps one older build, and if a screen's code is missing anyway, the game saves and restarts itself, or says so when there is no connection. `npm run playtest -- update` checks both.
+
+## Difficulty
+- One choice of three, Relaxed, Normal and Hard, replaces the relaxed switch. It sits on the page before a round and in the settings. All numbers are in `DIFFICULTY` (`balance.ts`). Normal is what the sim uses when nothing is said, and what the economy is measured on.
+- Relaxed has to be easy for a weak player: slower rounds, gentle snakes, 38% more growth, light hits, stronger bites, 90 seconds for the boss. It pays the same as Normal. Saves that had the relaxed switch on stay on Relaxed; all others start on Normal.
+- Hard keeps the old hits and warnings and pays 5 more coins for a win. The plan's 10 coins for a win hold for the other two.
+- Mainspring was the hardest boss by far: its three clock hands swept the rim 45% faster than a snake swims. It now has two hands that a snake can always outswim, and slower, narrower pistons, on every difficulty.
+- Attack clocks follow the speed of the round. Before, relaxed rounds slowed the player but not the attacks.
+- The online arena has no bosses and no difficulty.

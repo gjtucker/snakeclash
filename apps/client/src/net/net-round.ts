@@ -3,7 +3,7 @@
  * Your own snake runs ahead: the same movement rule is applied at once and corrected when the server answers.
  * Everybody else is shown a little in the past, between two known positions.
  */
-import { ARENA, BIOMES, DT, FOOD, SNAKE, TICK_RATE, type BossDef, type ModifierId } from '@snake/content';
+import { ARENA, BIOMES, DT, FOOD, SNAKE, TICK_RATE, type BossDef, type ModifierId, DIFFICULTY } from '@snake/content';
 import {
   BODY_STEP, ByteWriter, EventList, Flag, Food, FoodKind, HazardPool, NET, PATH_STEP, PHASES, Snake, blankInput, blankSnapshot, bossOf, bossRelative, clamp,
   datan2, dcos, dsin, moveHead, packAngle, readOps, readSnapshot, unpackAngle, wordName, wrap, writeInput,
@@ -37,7 +37,7 @@ export interface NetStats {
   errorCount: number; errorSum: number; errorMax: number; /** histogram in steps of 0.05 */ errorBins: Uint32Array;
   wrongBites: number;
 }
-type LikeRound = Pick<Round, 'snakes' | 'gen' | 'food' | 'zones' | 'hazards' | 'edge' | 'kingId' | 'phase' | 'boss' | 'world' | 'biomeIndex' | 'modifier' | 'cfg'
+type LikeRound = Pick<Round, 'snakes' | 'gen' | 'food' | 'zones' | 'hazards' | 'edge' | 'kingId' | 'phase' | 'boss' | 'world' | 'biomeIndex' | 'modifier' | 'cfg' | 'level'
   | 'clock' | 'arenaSeconds' | 'scale' | 'bossRel' | 'played' | 'gateSize' | 'bossDef' | 'events' | 'regulars'>;
 
 export class NetRound implements LikeRound, OpSink {
@@ -45,7 +45,7 @@ export class NetRound implements LikeRound, OpSink {
   readonly snakes: Snake[] = []; readonly gen: number[] = [];
   readonly food = new Food(ARENA.radius + 4); readonly zones: Zone[]; readonly hazards = new HazardPool();
   readonly edge: number = ARENA.radius; kingId = -1; phase: Phase = 'countdown'; readonly boss = null;
-  readonly world = 1; readonly biomeIndex: number; readonly modifier: ModifierId = 'none'; readonly cfg: RoundConfig;
+  readonly world = 1; readonly biomeIndex: number; readonly modifier: ModifierId = 'none'; readonly level = DIFFICULTY.normal; readonly cfg: RoundConfig;
   clock = 0; readonly arenaSeconds: number; readonly scale = 1; readonly bossRel = bossRelative(1);
   played = 0; readonly gateSize = 0; readonly bossDef: BossDef = bossOf(1); readonly regulars = NET.slots;
   /** events of the current frame, like Round.events of the current step */

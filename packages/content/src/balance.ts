@@ -10,8 +10,8 @@ export const WORLD = {
   arenaExponent: 0.84,
   /** How much of the boss's extra growth ordinary bots keep up with. 0 = none, 1 = all. */
   botPowerExponent: 0.1,
-  /** food is worth neededPower(N) ^ -thinFood of its plain value: 57% less at the last world, nothing at the first */
-  thinFood: 0.28,
+  /** food is worth neededPower(N) ^ -thinFood of its plain value: 52% less at the last world, nothing at the first */
+  thinFood: 0.245,
   worldsPerBiome: 5,
   warpFactor: 2,
   warpMaxPerWorld: 2,
@@ -94,10 +94,10 @@ export const CROWN = {
 export const FOOD = {
   max: 900,
   pellets: 430,
-  pelletValue: 1.22,
+  pelletValue: 1.15,
   clusters: 7,
   clusterCount: 9,
-  clusterValue: 4.32,
+  clusterValue: 4.06,
   goldenValue: 70,
   goldenTimes: [28, 62],
   remainsMax: 26,
@@ -112,7 +112,6 @@ export const ARENA = {
   countdown: 1.6,
   seconds: 90,
   gateSeconds: 5,
-  bossSeconds: 60,
   bots: 23,
   botRespawnSeconds: 4,
   crownSeconds: 180,
@@ -145,10 +144,8 @@ export const BOT = {
 } as const;
 
 export const BOSS = {
-  biteShare: 0.1,
   /** how far from the player the boss breaks through the ground */
   entranceGap: 21,
-  hitShare: 0.08,
   /** what brushing against a thorned boss costs: a prick, not a blow */
   thornShare: 0.02,
   /** armored bosses rest longer, since every spot needs two bites; mirrored ones warn longer, since there is twice as much to read */
@@ -255,5 +252,17 @@ export const TIERS: readonly TierDef[] = [
 ];
 export const VIP = { silhouettes: 20, patterns: 25, palettes: 40, count: 20000, priceMin: 371, priceSpan: 230 } as const;
 
-/** Relaxed mode: slower game, gentler bots. */
-export const RELAXED = { speed: 0.82, botSkill: 0.35, bossWarn: 1.35 } as const;
+export type DifficultyId = 'relaxed' | 'normal' | 'hard';
+/**
+ * speed: of the whole round. gentle: bots of the lowest skill. growth: of the player. bossWarn: warning time before attacks.
+ * bossRest: how long the boss stays open after one. hitShare: size lost per hit.
+ * biteShare: of your size, what a bite takes off the boss. bossSeconds: time for the fight. winCoins: on top of the usual win.
+ */
+export interface DifficultyDef { id: DifficultyId; name: string; line: string; speed: number; gentle: boolean; growth: number; bossWarn: number; bossRest: number; hitShare: number; biteShare: number; bossSeconds: number; winCoins: number }
+export const DIFFICULTY: Record<DifficultyId, DifficultyDef> = {
+  relaxed: { id: 'relaxed', name: 'Relaxed', line: 'Slower, with gentle snakes and bosses', speed: 0.82, gentle: true, growth: 1.38, bossWarn: 1.6, bossRest: 1.3, hitShare: 0.02, biteShare: 0.13, bossSeconds: 90, winCoins: 0 },
+  normal: { id: 'normal', name: 'Normal', line: 'A fair fight', speed: 1, gentle: false, growth: 1, bossWarn: 1.15, bossRest: 1, hitShare: 0.06, biteShare: 0.1, bossSeconds: 60, winCoins: 0 },
+  hard: { id: 'hard', name: 'Hard', line: 'Bosses hit harder and warn later. A win pays 5 more coins', speed: 1, gentle: false, growth: 1, bossWarn: 1, bossRest: 1, hitShare: 0.08, biteShare: 0.1, bossSeconds: 60, winCoins: 5 },
+};
+/** Skill of the gentle snakes in Relaxed and in the very first round. */
+export const GENTLE_SKILL = 0.35;

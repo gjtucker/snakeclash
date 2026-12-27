@@ -16,7 +16,7 @@ import { BossView } from './boss-view.ts';
 import { makeCrown, makeGolden } from './treasures.ts';
 
 /** The parts of a Round the renderer reads. NetRound provides the same fields online. */
-export type Viewable = Pick<Round, 'snakes' | 'gen' | 'food' | 'zones' | 'hazards' | 'edge' | 'kingId' | 'phase' | 'boss' | 'world' | 'biomeIndex' | 'modifier' | 'cfg'>;
+export type Viewable = Pick<Round, 'snakes' | 'gen' | 'food' | 'zones' | 'hazards' | 'edge' | 'kingId' | 'phase' | 'boss' | 'world' | 'biomeIndex' | 'modifier' | 'cfg' | 'level'>;
 
 const v3 = new THREE.Vector3();
 export class GameView {

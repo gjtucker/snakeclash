@@ -31,7 +31,7 @@ export function results(app: App, i: ResultsInput): HTMLElement {
   const total = h('b.total', null, '0'), lines: HTMLElement[] = [], line = (t: string, v: string, cls = ''): void => { lines.push(h('li', { class: cls }, h('span', null, t), h('b', null, v))); };
   if (r.rematch && !o.win) line('Rematch', 'no extra coins');
   else if (c.base === 0) line('Rounds under 15 seconds do not pay', '0');
-  else { line(o.win ? 'Boss beaten' : 'Taking part', String(c.base)); if (!o.win) line(`Grew to ${Math.floor(Math.min(1, r.reached) * 5) * 20}% of the boss`, `+${c.bonus}`); if (c.tierMult > 1) line(`${bestTier(p).name} tier`, `x${c.tierMult}`, 'mult'); if (c.monumentMult > 1) line('Monuments', `x${c.monumentMult.toFixed(2)}`, 'mult'); }
+  else { line(o.win ? (c.base > ECONOMY.winCoins ? 'Boss beaten on Hard' : 'Boss beaten') : 'Taking part', String(c.base)); if (!o.win) line(`Grew to ${Math.floor(Math.min(1, r.reached) * 5) * 20}% of the boss`, `+${c.bonus}`); if (c.tierMult > 1) line(`${bestTier(p).name} tier`, `x${c.tierMult}`, 'mult'); if (c.monumentMult > 1) line('Monuments', `x${c.monumentMult.toFixed(2)}`, 'mult'); }
   const sum = h('ul.sum', null, lines), eq = h('div.eq', null, icon('coin', 40), total, h('span.x'));
   let used = i.settled?.cakes ?? 0, shown = i.settled ? c.beforeCakes * (1 + i.settled.cakes) : 0;
   if (i.settled) { total.textContent = full(shown); }

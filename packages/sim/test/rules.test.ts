@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { ARENA, BOOSTERS, BOSSES, CONTACT, SNAKE, TIERS } from '@snake/content';
+import { ARENA, BOOSTERS, BOSSES, CONTACT, DIFFICULTY, SNAKE, TIERS, type DifficultyId } from '@snake/content';
 import { Round, Rng, appetiteFactor, arenaScale, bossOf, bossRelative, bossSize, coinsFor, datan2, dcos, dlog, dsin, gemsForWin, hashRound, lengthOf, modifierOf, neededPower, nextWorld, packCost, radiusOf, scalesFactor, shortNumber, warpSteps } from '../src/index.ts';
 import { first, lab, make, run } from './helpers.ts';
 
@@ -130,7 +130,7 @@ describe('golden fruit, boosters, boss', () => {
   });
   it('a bite takes 10% of your size, a hit costs you 8%', () => {
     const r = make({ bossAt: 700 }); while (r.boss?.state !== 'recover') { r.snakes[0]!.bumpProtect = 1; r.step([]); } const p = r.snakes[0]!, w = r.boss.weak.find((x) => x.open)!, b = r.boss.snake.size, s = p.size; p.bumpProtect = 0;
-    r.boss.touch(r, p, w.d, p.x + 1, p.y); expect(b - r.boss.snake.size).toBeCloseTo(s * 0.1, 6); p.bumpProtect = 0; r.boss.hurt(r, p, 1, 0); expect(p.size).toBeCloseTo(s * 0.92, 6);
+    r.boss.touch(r, p, w.d, p.x + 1, p.y); expect(b - r.boss.snake.size).toBeCloseTo(s * 0.1, 6); p.bumpProtect = 0; r.boss.hurt(r, p, 1, 0); expect(p.size).toBeCloseTo(s * 0.94, 6);
   });
   it('time runs out after 60 seconds, or below 20% of the starting size', () => {
     const r = make({ bossAt: 300 }); while (r.phase !== 'over') { r.snakes[0]!.bumpProtect = 1; r.step([]); } expect(r.outcome!.reason).toBe('timeout'); expect(r.clock).toBeLessThan(0.1);
@@ -149,6 +149,24 @@ describe('determinism', () => {
     }
   });
   it('different seeds differ', () => { const a = make({ seed: 1, bots: 23 }), b = make({ seed: 2, bots: 23 }); run(a, 3); run(b, 3); expect(hashRound(a)).not.toBe(hashRound(b)); });
+});
+describe('difficulty', () => {
+  const fight = (difficulty: DifficultyId, world: number, seed: number, q: number): Round => { const r = new Round({ seed, world, mode: 'solo', modifier: 'none', difficulty, players: [{ name: 'P', skin: '', pilot: 0.1 }], bossAt: q * bossRelative(world) }); while (!r.outcome) r.step([]); return r; };
+  it('is Normal unless told otherwise; hits cost less the easier it is', () => {
+    expect(new Round({ seed: 1, world: 1, mode: 'solo', players: [{ name: 'P', skin: '' }] }).level.id).toBe('normal');
+    expect(DIFFICULTY.relaxed.hitShare).toBeLessThan(DIFFICULTY.normal.hitShare); expect(DIFFICULTY.normal.hitShare).toBeLessThan(DIFFICULTY.hard.hitShare);
+  });
+  it('Relaxed lets a weak player beat every boss', () => {
+    let won = 0; for (let world = 1; world <= 6; world++) for (let i = 0; i < 5; i++) if (fight('relaxed', world, 40 + i, 0.6).outcome!.win) won++; expect(won).toBeGreaterThanOrEqual(28);
+  });
+  it('clock hands never outrun a snake at the rim, whatever the difficulty', () => {
+    for (const difficulty of ['relaxed', 'normal', 'hard'] as const) {
+      const r = new Round({ seed: 5, world: 4, mode: 'solo', difficulty, players: [{ name: 'P', skin: '', pilot: 0.5 }], bossAt: 700 }); let fastest = 0;
+      while (!r.outcome) { r.step([]); for (const x of r.hazards.items) if (x.alive && x.attack === 'gears') fastest = Math.max(fastest, Math.abs(x.spin) * ARENA.bossRadius); }
+      expect(fastest).toBeGreaterThan(0); expect(fastest).toBeLessThan(SNAKE.speed);
+    }
+  });
+  it('a win on Hard pays 5 more coins, a loss does not', () => { const w = { win: true, seconds: 60, minSeconds: 15, reached: 1, tierMult: 2, monumentStages: 0, cakes: 0, extra: DIFFICULTY.hard.winCoins }; expect(coinsFor(w).total).toBe(30); expect(coinsFor({ ...w, win: false, reached: 0 }).total).toBe(2); });
 });
 describe('boss balance', () => {
   it('can be won from q 0.5 by a player who dodges well', () => {

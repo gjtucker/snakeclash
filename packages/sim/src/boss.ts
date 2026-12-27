@@ -1,4 +1,4 @@
-import { ARENA, BOSS, DT, RELAXED, type AttackId } from '@snake/content';
+import { ARENA, BOSS, DT, type AttackId } from '@snake/content';
 import { PI, TAU, clamp, datan2, dcos, dsin, wrap } from './dmath.ts';
 import type { Round } from './round.ts';
 import { SNAKE } from '@snake/content';
@@ -61,7 +61,8 @@ export class HazardPool {
     const p = r.snakes[0]!;
     for (const h of this.items) {
       if (!h.alive) continue;
-      h.t += DT;
+      // A slower round slows the attacks too, or a slowed snake could not outrun them.
+      h.t += DT * r.speed;
       if (!h.live && h.t >= h.warn) { h.live = true; if (!h.soft) r.events.add('hazard', h.id, -1, h.x, h.y, h.r, HAZARD_CODE[h.kind]); }
       if (h.t > h.warn + h.life) { h.alive = false; continue; }
       if (r.boss && p.alive && HazardPool.covers(h, p.x, p.y, p.radius * 0.55, 0)) r.boss.hurt(r, p, p.x - h.x, p.y - h.y);
@@ -96,7 +97,7 @@ export class BossBrain {
   constructor(r: Round, s: Snake) {
     this.snake = s; this.startSize = s.size; this.gate = r.gateSize;
     this.attack = r.bossDef.attacks[0];
-    this.warnBase = r.cfg.relaxed ? RELAXED.bossWarn : 1;
+    this.warnBase = r.level.bossWarn;
     for (let i = 0; i < BOSS.weakPoints; i++) this.weak.push({ d: s.length * (0.3 + 0.25 * i), open: false, armor: r.modifier === 'armored', again: false, back: 0 });
     r.hazards.mirror = r.modifier === 'mirrored';
   }
@@ -109,7 +110,7 @@ export class BossBrain {
 
   step(r: Round): void {
     if (r.phase !== 'boss') { if (r.phase === 'over') this.speed = 0; return; }
-    this.clock += DT * (r.modifier === 'swift' && this.state === 'roam' ? 1.6 : 1);
+    this.clock += DT * r.speed * (r.modifier === 'swift' && this.state === 'roam' ? 1.6 : 1);
     const b = this.snake, p = r.snakes[0]!;
     this.pullX = this.pullY = 0;
     if (r.modifier === 'magnetic' && this.state !== 'enter' && !b.hidden) {
@@ -134,7 +135,7 @@ export class BossBrain {
       case 'recover':
         for (const w of this.weak) if (w.back > 0 && (w.back -= DT) <= 0) w.open = true;
         this.speed = r.bossDef.speed * 0.62;
-        if (this.clock > r.bossDef.rest * (BOSS.recoverSeconds + (r.modifier === 'armored' ? BOSS.armoredRest : 0) + (this.dodged ? BOSS.cleanSeconds : 0)) * (this.raging ? 0.86 : 1)) { this.close(); this.go('roam'); }
+        if (this.clock > r.bossDef.rest * r.level.bossRest * (BOSS.recoverSeconds + (r.modifier === 'armored' ? BOSS.armoredRest : 0) + (this.dodged ? BOSS.cleanSeconds : 0)) * (this.raging ? 0.86 : 1)) { this.close(); this.go('roam'); }
         break;
       case 'stun': this.speed = 0; if (this.clock > BOSS.stunSeconds) { this.close(); this.go('roam'); } break;
       case 'dazed': this.speed = r.bossDef.speed * 0.45; break;
@@ -174,7 +175,7 @@ export class BossBrain {
     this.warnT = (this.raging ? BOSS.enragedWarnSeconds : BOSS.warnSeconds) * this.warnBase * (r.modifier === 'swift' ? 0.88 : r.modifier === 'mirrored' ? BOSS.mirroredWarn : 1);
     this.hitsBefore = r.hits;
     this.go('warn');
-    r.events.add('bossWarn', this.snake.id, -1, this.snake.x, this.snake.y, this.warnT, this.attacksDone % 2);
+    r.events.add('bossWarn', this.snake.id, -1, this.snake.x, this.snake.y, this.warnT / r.speed, this.attacksDone % 2);
   }
   private finishAttack(r: Round): void {
     this.attacksDone++; this.snake.hidden = false; this.dodged = r.hits === this.hitsBefore;
@@ -254,18 +255,19 @@ export class BossBrain {
       case 'gears':
         this.speed = r.bossDef.speed * 0.8;
         every(1, 0, W + 4.9, () => {
-          const n = 3 + more, s = rng.chance(0.5) ? 1 : -1, off = datan2(p.y, p.x) + PI / n;
-          for (let i = 0; i < n; i++) hz.add('line', a, { x: 0, y: 0, ang: off + (TAU * i) / n, len: ARENA.bossRadius, w: 1.0, warn: W + 0.3, life: 4.6, spin: s * (rage ? 0.48 : 0.4) });
+          // Two hands, slower at the rim than a snake swims: with three quick ones there was no way out near the edge.
+          const n = 2, s = rng.chance(0.5) ? 1 : -1, off = datan2(p.y, p.x) + PI / n;
+          for (let i = 0; i < n; i++) hz.add('line', a, { x: 0, y: 0, ang: off + (TAU * i) / n, len: ARENA.bossRadius, w: 1.0, warn: W + 0.3, life: 4.6, spin: s * 0.27 });
         });
         break;
       case 'pistons':
         this.speed = 2;
-        every(3 + more, 1.15, W + 0.5, (k) => {
+        every(3 + more, 1.3, W + 0.6, (k) => {
           if (k === 0) this.aim = rng.range(0, PI);
           const c = dcos(this.aim), s = dsin(this.aim), R = ARENA.bossRadius, w = R / 4;
           for (let i = k % 2; i < 8; i += 2) {
             const o = -R + w * (i + 0.5);
-            hz.add('line', a, { x: -c * R - s * o, y: -s * R + c * o, ang: this.aim, len: R * 2, w: w * 0.37, warn: k ? 1.1 : W, life: 0.35 });
+            hz.add('line', a, { x: -c * R - s * o, y: -s * R + c * o, ang: this.aim, len: R * 2, w: w * 0.3, warn: k ? 1.35 : W + 0.15, life: 0.35 });
           }
         });
         break;
@@ -339,7 +341,7 @@ export class BossBrain {
         w.open = false; if (this.dodged && !w.again) { w.again = true; w.back = BOSS.againSeconds; }
         if (w.armor) { w.armor = false; w.open = false; r.events.add('bossCrack', h.id, this.snake.id, bx, by); }
         else {
-          const cut = h.size * BOSS.biteShare; this.clean++;
+          const cut = h.size * r.level.biteShare; this.clean++;
           this.snake.size = Math.max(1, this.snake.size - cut); r.bites++;
           r.events.add('bossBite', h.id, this.snake.id, bx, by, cut);
         }
@@ -355,7 +357,7 @@ export class BossBrain {
     if (dot < 0) h.heading = datan2(dsin(h.heading) - dot * ny * 1.1, dcos(h.heading) - dot * nx * 1.1);
   }
 
-  hurt(r: Round, h: Snake, nx: number, ny: number, share: number = BOSS.hitShare): void {
+  hurt(r: Round, h: Snake, nx: number, ny: number, share: number = r.level.hitShare): void {
     if (h.bumpProtect > 0 || h.spawnProtect > 0 || r.phase !== 'boss' || this.ready) return;
     const d = Math.sqrt(nx * nx + ny * ny) || 1, lost = h.size * share;
     h.setSize(h.size - lost); h.bumpProtect = BOSS.hitProtect; h.hurtFlash = 0.6; r.hits++; this.clean = 0;
