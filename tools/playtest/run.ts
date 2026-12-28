@@ -112,6 +112,18 @@ const PARTS: Record<string, () => Promise<void>> = {
     for (const p of [one, two]) await p.waitForSelector('.podium', { timeout: 120000 }); await one.waitForTimeout(500); await shot(one, 'online-results'); const top = await Promise.all([one, two].map((p) => p.textContent('.podium li:first-child .n, .podium li:first-child button'))); if (top[0]!.replace(/You/, '') !== top[1]!.replace(/You/, '') && !top.some((t) => t!.includes('You'))) bad('online', `different winners: ${top.join(' / ')}`);
     await one.evaluate(`window.__game.app.hangUp(); window.__game.app.goHome(); window.__game.open('boards')`); await one.click('.tabs button:has-text("Online")'); /* nobody has a win when a bot took the crown, but both people have a size */ await one.click('.tabs button:has-text("Biggest size")'); await one.waitForSelector('.line'); const listed = await one.locator('.line').count(); if (listed < 2) bad('online boards', `${listed} people listed, not 2`); await shot(one, 'online-boards'); say(`online: room ${code}, one round, both see the same podium`); await one.context().close(); await two.context().close();
   },
+  /** whatever takes the player away, the round waits: another window, a notice over the page, a sleeping tablet, nobody touching */
+  async away() {
+    const p = await open('away', '?rich&state=round&quality=low&seed=5&world=1'), clock = (): Promise<number> => p.evaluate('window.__game.s.round.tick') as Promise<number>;
+    const running = async (): Promise<void> => { await until(p, 'window.__game.s.steps > 32'); const a = await clock(); await p.waitForTimeout(500); if ((await clock()) <= a || (await p.locator('.pause').count())) bad('away', 'the round does not run'); };
+    const waits = async (what: string): Promise<void> => { await p.waitForSelector('.pause', { timeout: 15000 }).catch(() => bad('away', `${what}: no pause`)); const a = await clock(); await p.waitForTimeout(700); if ((await clock()) !== a) bad('away', `${what}: the round goes on`); await press(p, '.pause .btn.go'); };
+    await p.evaluate('window.__game.s.round.snakes[0].spawnProtect = 999');
+    await running(); await p.evaluate(`window.dispatchEvent(new Event('blur'))`); await waits('notice over the page');
+    await running(); await p.evaluate(`Object.defineProperty(document, 'hidden', { value: true, configurable: true }); document.dispatchEvent(new Event('visibilitychange')); delete document.hidden; document.dispatchEvent(new Event('visibilitychange'))`); await waits('page hidden');
+    await running(); await p.evaluate('(() => { const e = Date.now() + 3600; while (Date.now() < e); })()'); await waits('tablet asleep');
+    await running(); await p.touchscreen.tap(195, 500); await p.waitForTimeout(3000); if (await p.locator('.pause').count()) bad('away', 'pauses after a short rest'); await waits('nobody touching');
+    await running(); say('away: four ways to leave, the round waits each time'); await p.context().close();
+  },
   /** the real build once online, then the server is gone: the app must still open and play */
   async offline() {
     const dir = mkdtempSync(join(tmpdir(), 'snake-real-')); execSync(`npx vite build --config apps/client/vite.config.ts --outDir ${dir} --emptyOutDir`, { stdio: 'ignore' });

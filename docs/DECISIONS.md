@@ -66,3 +66,7 @@
 - Mainspring was the hardest boss by far: its three clock hands swept the rim 45% faster than a snake swims. It now has two hands that a snake can always outswim, and slower, narrower pistons, on every difficulty.
 - Attack clocks follow the speed of the round. Before, relaxed rounds slowed the player but not the attacks.
 - The online arena has no bosses and no difficulty.
+
+## Pausing when the player is gone
+- A solo round pauses when the page is hidden, loses focus or is frozen, when the page stood still for 3 seconds by the wall clock, and when somebody who plays by touch has not touched the screen for 8 seconds. The last two need no report from the device: a tablet's screen time notice or its sleep does not always send one.
+- It never goes on by itself; the player taps Keep playing. The online arena waits for nobody, so there nothing changes.

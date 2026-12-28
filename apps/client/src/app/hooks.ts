@@ -15,7 +15,7 @@ export function install(app: App): void {
   const api = {
     app, get s() { return app.session; }, get view() { return app.view; }, get r() { return app.session?.round; }, get save() { return app.save; },
     /** runs n sim steps at once */
-    advance(n: number) { const s = app.session; if (s instanceof Session) for (let i = 0; i < n; i++) s.step(); },
+    advance(n: number) { const s = app.session; if (s instanceof Session) for (let i = 0; i < n; i++) s.step(); app.drawnAt = Infinity; },
     open(id: string) { return SCREENS[id]!().then((s) => app.open(s)); },
     /** pretends a round just ended this way */
     fake(o: Partial<Outcome>, cakes = 0) { const world = app.p.picked, B = o.bossStart ?? 1200; return applyRound(app.p, world, { win: false, reason: 'devoured', by: 1, q: 0, gateSize: 0, bossStart: B, bossLeft: B, peak: 0, arenaSeconds: 60, seconds: 60, crownSeconds: 0, kills: 0, coils: 0, goldens: 0, bites: 0, hits: 0, ...o }, cakes, newTally(), 1, app.today); },

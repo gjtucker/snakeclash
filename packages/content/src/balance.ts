@@ -266,3 +266,6 @@ export const DIFFICULTY: Record<DifficultyId, DifficultyDef> = {
 };
 /** Skill of the gentle snakes in Relaxed and in the very first round. */
 export const GENTLE_SKILL = 0.35;
+
+/** When a solo round pauses by itself. gapSeconds: the page stood still this long. idleSeconds: a touch player has not touched the screen for this long. */
+export const AWAY = { gapSeconds: 3, idleSeconds: 8 } as const;

@@ -14,7 +14,7 @@ export class Input {
   readonly stick = { on: false, x: 0, y: 0, dx: 0, dy: 0 };
   lastDevice: 'touch' | 'mouse' | 'keys' | 'pad' = 'mouse';
   private readonly held = new Set<string>();
-  private touchId = -1; private touchDash = false; private buttonDash = false; private mouseDash = false; private mx = 0; private my = 0; private mouse = false;
+  private touchId = -1; private touchDash = false; private buttonDash = false; private mouseDash = false; private mx = 0; private my = 0; private mouse = false; private idle = 0;
   constructor(target: HTMLElement) {
     target.addEventListener('pointerdown', (e) => {
       if (!this.enabled) return;
@@ -47,7 +47,12 @@ export class Input {
     b.addEventListener('pointerdown', (e) => { this.buttonDash = true; if (e.pointerType === 'touch') this.lastDevice = 'touch'; e.stopPropagation(); e.preventDefault(); });
     for (const n of ['pointerup', 'pointercancel', 'pointerleave'] as const) b.addEventListener(n, () => { this.buttonDash = false; });
   }
-  reset(): void { this.out.angle = Number.NaN; this.out.dash = false; this.touchId = -1; this.stick.on = false; this.mouseDash = this.touchDash = this.buttonDash = false; this.held.clear(); }
+  reset(): void { this.idle = 0; this.out.angle = Number.NaN; this.out.dash = false; this.touchId = -1; this.stick.on = false; this.mouseDash = this.touchDash = this.buttonDash = false; this.held.clear(); }
+  /** True once somebody who steers by touch has left the screen alone for `limit` seconds. */
+  untouched(dt: number, limit: number): boolean {
+    this.idle = this.lastDevice !== 'touch' || this.touchId >= 0 || this.touchDash || this.buttonDash ? 0 : this.idle + dt;
+    return this.idle > limit;
+  }
   poll(): PlayerInput {
     const k = this.held, m = this.keys;
     const x = (k.has(m.right) || k.has('ArrowRight') ? 1 : 0) - (k.has(m.left) || k.has('ArrowLeft') ? 1 : 0);

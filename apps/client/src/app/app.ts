@@ -1,4 +1,4 @@
-import { ACHIEVEMENTS, BIOMES, BOT_NAMES, GAME_TITLE, MODIFIERS, SKINS, ARENA, ECONOMY, skinForId, type BoosterId, type ModifierId } from '@snake/content';
+import { AWAY, ACHIEVEMENTS, BIOMES, BOT_NAMES, GAME_TITLE, MODIFIERS, SKINS, ARENA, ECONOMY, skinForId, type BoosterId, type ModifierId } from '@snake/content';
 import { Rng, wordName, type Outcome, type Round, type RoundConfig } from '@snake/sim';
 import type { GameAudio, SfxId, SfxOptions } from '../audio/index.ts';
 import { GameView } from '../render/view.ts';
@@ -51,8 +51,10 @@ export class App {
     addEventListener('storage', (e) => { if (e.key === BRUSH_KEY && this.mode === 'home' && this.depth === 1 && this.p.introDone) { this.refresh(); this.tellBrush(); } });
     addEventListener('pointerdown', () => audio.unlock()); addEventListener('keydown', () => audio.unlock());
     addEventListener('keydown', (e) => { if (e.code === 'Escape' || (e.code === 'KeyP' && this.mode === 'round')) { if (this.mode === 'round') { if (this.pausedEl) this.resume(); else this.pause(); } else this.back(); } });
-    document.addEventListener('visibilitychange', () => { if (document.hidden) { if (this.mode === 'round') this.pause(); store.save(); audio.suspend(); } else audio.resume(); });
-    addEventListener('pagehide', () => store.save());
+    document.addEventListener('visibilitychange', () => { if (document.hidden) { if (this.mode === 'round') this.pause(); store.save(); audio.suspend(); } else if (!this.pausedEl || !this.solo) audio.resume(); });
+    // An iPad's screen time notice covers the page without hiding it, and going to sleep is not always reported.
+    const away = (): void => { if (this.solo) this.pause(); store.save(); };
+    addEventListener('pagehide', away); addEventListener('blur', away); document.addEventListener('freeze', away);
     canvas.addEventListener('pointerdown', (e) => this.tapWorld(e.clientX, e.clientY));
     this.applySettings(); this.resize();
   }
@@ -166,8 +168,18 @@ export class App {
     return list;
   }
   showPerson(p: Person, after?: () => void): void { this.open((a) => inspectCard(a, p, () => { a.back(); after?.(); })); }
-  closeRound(): void { this.session?.dispose(); this.session = null; this.pausedEl?.remove(); this.pausedEl = null; this.input.enabled = false; this.hud.root.style.display = 'none'; this.audio.resume(); }
+  closeRound(): void { this.drawnAt = Infinity; this.session?.dispose(); this.session = null; this.pausedEl?.remove(); this.pausedEl = null; this.input.enabled = false; this.hud.root.style.display = 'none'; this.audio.resume(); }
 
+  /** when the last frame was drawn, by the wall clock: the page's own clock can stop while a tablet sleeps */
+  drawnAt = Infinity;
+  private get solo(): Session | null { return this.mode === 'round' && this.session instanceof Session ? this.session : null; }
+  /** Coming back to a page that stood still, or a screen nobody touches: wait for the player. */
+  private checkAway(dt: number): void {
+    const now = Date.now(), gap = now - this.drawnAt, s = this.solo; this.drawnAt = now;
+    // The first second of a round may stutter while it loads.
+    if (!s || this.pausedEl || s.steps < 30 || s.round.phase === 'over') return;
+    if (gap > AWAY.gapSeconds * 1000 || this.input.untouched(dt, AWAY.idleSeconds)) this.pause();
+  }
   pause(quiet = false): void {
     const s = this.session; if (!s || this.pausedEl || this.mode !== 'round') return;
     const online = !(s instanceof Session); s.paused = true; if (!online) this.audio.suspend();
@@ -211,6 +223,7 @@ export class App {
 
   // ---------------------------------------------------------------- every frame
   frame(t: number, dt: number): void {
+    this.checkAway(dt);
     if (this.session && this.mode === 'round') { this.session.frame(dt); this.watch(dt); }
     else if (this.mode === 'after') { if (!this.drewAfter) { this.drewAfter = true; if (this.view.round) this.view.render(1, 0); } }
     // A full screen page hides the map, so do not draw it.
