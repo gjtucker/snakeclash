@@ -14,7 +14,7 @@ export interface SaveData {
   customName: string; nameA: number; nameB: number; avatar: Avatar; progress: Progress; settings: Settings;
 }
 export const VERSION = 4;
-const KEYS = ['snake.save.a', 'snake.save.b'] as const, BROKEN = 'snake.save.broken';
+const KEYS = ['snake.save.a', 'snake.save.b'] as const, BROKEN = 'snake.save.broken', ROUND = 'snake.round';
 
 const token = (n: number): string => { const b = crypto.getRandomValues(new Uint8Array(n)); return [...b].map((x) => x.toString(16).padStart(2, '0')).join(''); };
 export function newSave(): SaveData {
@@ -83,6 +83,9 @@ export class SaveStore {
   private read(k: string): string | null { try { return this.box.getItem(k); } catch { return null; } }
   private write(k: string, v: string): boolean { try { this.box.setItem(k, v); return true; } catch { return false; } }
   save(): void { this.data.saved = Math.max(Date.now(), this.data.saved + 1); if (this.write(KEYS[this.slot]!, pack(this.data))) this.slot = 1 - this.slot; }
+  /** The round being played, for when the device throws the page away. See game/keep.ts. */
+  get round(): string | null { return this.read(ROUND); }
+  set round(v: string | null) { if (v) this.write(ROUND, v); else try { this.box.removeItem(ROUND); } catch { /* storage blocked */ } }
   exportCode(): string { const b = new TextEncoder().encode(pack(this.data)); let s = ''; for (const x of b) s += String.fromCharCode(x); return 'SC1-' + btoa(s).replaceAll('+', '-').replaceAll('/', '_').replaceAll('=', ''); }
   /** Reads a save code without using it. */
   readCode(code: string): SaveData | null {
@@ -92,9 +95,9 @@ export class SaveStore {
       return d;
     } catch { return null; }
   }
-  importCode(code: string): boolean { const d = this.readCode(code); if (!d) return false; this.data = d; this.save(); this.save(); return true; }
+  importCode(code: string): boolean { const d = this.readCode(code); if (!d) return false; this.data = d; this.round = null; this.save(); this.save(); return true; }
   /** Forgets everything except which brushing gifts were opened, or starting over would hand them all out again. */
-  wipe(): void { for (const k of KEYS) { try { this.box.removeItem(k); } catch { /* storage blocked */ } } const b = this.data.progress.brush; this.data = newSave(); this.data.progress.brush = b; this.save(); }
+  wipe(): void { this.round = null; for (const k of KEYS) { try { this.box.removeItem(k); } catch { /* storage blocked */ } } const b = this.data.progress.brush; this.data = newSave(); this.data.progress.brush = b; this.save(); }
 }
 /** Private windows may refuse storage: play on, remember nothing. */
 export function safeStorage(): Pick<Storage, 'getItem' | 'setItem' | 'removeItem'> {

@@ -11,6 +11,7 @@ import { h } from '../ui/dom.ts';
 import { icon } from '../ui/icons.ts';
 import { Input } from '../game/input.ts';
 import { Session } from '../game/session.ts';
+import { packRound, unpackRound, type KeptRound } from '../game/keep.ts';
 import { applyRound, checkAchievements, modsFor, playerLevel, type Progress, type RoundResult } from '../game/progress.ts';
 import { home, title } from './home.ts';
 import { results, type ResultsInput } from './results.ts';
@@ -20,7 +21,7 @@ import { btn } from './parts.ts';
 import { Previews } from './previews.ts';
 import type { NetSession } from '../net/net-session.ts';
 import { NetClient } from '../net/client.ts';
-import { bossRelative, neededPower } from '@snake/sim';
+import { bossRelative, hashRound, neededPower } from '@snake/sim';
 
 export type Screen = (app: App) => HTMLElement;
 export interface StartOptions { world?: number; boosters?: BoosterId[]; rematchAt?: number; seed?: number; pilot?: number; biome?: number; arenaSeconds?: number; /** fight at once with this share of the boss (test hooks) */ rel?: number; boss?: RoundConfig['boss']; modifier?: RoundConfig['modifier'] }
@@ -51,9 +52,9 @@ export class App {
     addEventListener('storage', (e) => { if (e.key === BRUSH_KEY && this.mode === 'home' && this.depth === 1 && this.p.introDone) { this.refresh(); this.tellBrush(); } });
     addEventListener('pointerdown', () => audio.unlock()); addEventListener('keydown', () => audio.unlock());
     addEventListener('keydown', (e) => { if (e.code === 'Escape' || (e.code === 'KeyP' && this.mode === 'round')) { if (this.mode === 'round') { if (this.pausedEl) this.resume(); else this.pause(); } else this.back(); } });
-    document.addEventListener('visibilitychange', () => { if (document.hidden) { if (this.mode === 'round') this.pause(); store.save(); audio.suspend(); } else if (!this.pausedEl || !this.solo) audio.resume(); });
+    document.addEventListener('visibilitychange', () => { if (document.hidden) { if (this.mode === 'round') this.pause(); this.keep(); store.save(); audio.suspend(); } else if (!this.pausedEl || !this.solo) audio.resume(); });
     // An iPad's screen time notice covers the page without hiding it, and going to sleep is not always reported.
-    const away = (): void => { if (this.solo) this.pause(); store.save(); };
+    const away = (): void => { if (this.solo) { this.pause(); this.keep(); } store.save(); };
     addEventListener('pagehide', away); addEventListener('blur', away); document.addEventListener('freeze', away);
     canvas.addEventListener('pointerdown', (e) => this.tapWorld(e.clientX, e.clientY));
     this.applySettings(); this.resize();
@@ -85,7 +86,7 @@ export class App {
   open(make: Screen): void { const top = this.stack[this.stack.length - 1], s = this.build(make); if (top) top.el.inert = true; this.stack.push(s); this.layer.append(s.el); this.sfx('open'); (s.el.querySelector<HTMLElement>('.sheet') ?? s.el.querySelector<HTMLElement>('.btn'))?.focus({ preventScroll: true }); }
   /** Swaps the whole stack for one screen. */
   show(make: Screen): void { while (this.stack.length) this.drop(this.stack.pop()!); const s = this.build(make); this.stack.push(s); this.layer.append(s.el); }
-  back(): void { if (this.stack.length < 2) return; this.drop(this.stack.pop()!); this.refresh(); }
+  back(): void { if (this.stack.length < (this.pausedEl ? 1 : 2)) return; this.drop(this.stack.pop()!); this.refresh(); }
   /** Rebuilds the top screen from the save, keeping its scroll place. */
   refresh(): void {
     const old = this.stack.pop(); if (!old) return;
@@ -115,7 +116,10 @@ export class App {
   start(): void {
     const linked = takeBrushLink(this.p, location.hash); if (linked) { history.replaceState(null, '', location.pathname + location.search); this.store.save(); }
     if (linked && this.p.introDone && brushWaiting(this.p) > 0) { this.brushTold = Infinity; void import('./daily.ts').then((m) => { if (this.mode === 'home' && this.depth === 1) this.open(m.daily); }); }
-    if (this.p.introDone) this.goHome(); else { this.syncMap(); this.show(title); } if (this.store.recovered) this.toast('Save repaired', 'check', 'The newest copy was damaged, so the one before it was used.');
+    const kept = unpackRound(this.store.round);
+    // A damaged round must never keep the game from opening.
+    if (kept) void (async () => { if (kept.cfg.mode === 'crown') await this.playArenaAlone(kept.opts, kept); else this.play(kept.opts, kept); })().catch(() => this.goHome());
+    else if (this.p.introDone) this.goHome(); else { this.syncMap(); this.show(title); } if (this.store.recovered) this.toast('Save repaired', 'check', 'The newest copy was damaged, so the one before it was used.');
   }
   syncMap(): void { this.map.setMonuments(this.p.monuments); this.map.setSkin(this.p.skin); this.map.setWorld(this.p.picked); }
   goHome(): void {
@@ -137,18 +141,27 @@ export class App {
   // ---------------------------------------------------------------- rounds
   /** The skins bots wear: everything handmade, starters most often. */
   static readonly BOT_SKINS = [...SKINS.filter((s) => s.tier === 'starter' || s.tier === 'easy' || s.tier === 'rare').flatMap((s) => [s.id, s.id]), ...SKINS.filter((s) => s.tier !== 'starter').map((s) => s.id)];
-  play(o: StartOptions = {}): void {
+  play(o: StartOptions = {}, kept?: KeptRound): void {
     const p = this.p, seed = o.seed ?? (crypto.getRandomValues(new Uint32Array(1))[0]! >>> 0), world = o.world ?? p.picked, has = (b: BoosterId): boolean => o.boosters?.includes(b) ?? false;
-    if (o.boosters?.length) { p.boosters -= o.boosters.length; this.changed(); }
+    if (!kept && o.boosters?.length) { p.boosters -= o.boosters.length; this.changed(); }
     const mods = modsFor(p);
     this.closeRound(); this.mode = 'round'; while (this.stack.length) this.drop(this.stack.pop()!);
     this.hud.root.style.display = ''; this.previews.pause();
-    const cfg: RoundConfig = { seed, world, mode: 'solo', players: [{ name: this.name, skin: p.skin, mods, headStart: has('head'), frenzy: has('frenzy'), lure: has('lure'), pilot: o.pilot }], botNames: BOT_NAMES, botSkins: App.BOT_SKINS, difficulty: this.save.settings.difficulty, intro: !p.introDone, bossAt: o.rematchAt ?? (o.rel === undefined ? undefined : o.rel * bossRelative(world)), biome: o.biome, arenaSeconds: o.arenaSeconds, boss: o.boss, modifier: o.modifier };
+    const cfg: RoundConfig = kept ? { ...kept.cfg, botNames: BOT_NAMES, botSkins: App.BOT_SKINS } : { seed, world, mode: 'solo', players: [{ name: this.name, skin: p.skin, mods, headStart: has('head'), frenzy: has('frenzy'), lure: has('lure'), pilot: o.pilot }], botNames: BOT_NAMES, botSkins: App.BOT_SKINS, difficulty: this.save.settings.difficulty, intro: !p.introDone, bossAt: o.rematchAt ?? (o.rel === undefined ? undefined : o.rel * bossRelative(world)), biome: o.biome, arenaSeconds: o.arenaSeconds, boss: o.boss, modifier: o.modifier };
     if (has('shield')) mods.shield = 1;
-    const s = new Session({ view: this.view, hud: this.hud, audio: this.audio, input: this.input, buzz: this.buzz }, cfg, (out, r) => this.finish(out, r, s, o, seed));
-    this.session = s; s.teach = this.p.stats.rounds < 3; s.first = this.p.stats.rounds === 0; this.resize(); this.dressPlayers(); this.view.perform('enter', 0);
+    const s = new Session({ view: this.view, hud: this.hud, audio: this.audio, input: this.input, buzz: this.buzz }, cfg, (out, r) => this.finish(out, r, s, o, cfg.seed), kept?.moves);
+    this.opts = o; this.session = s; s.teach = this.p.stats.rounds < 3; s.first = this.p.stats.rounds === 0; this.resize(); this.dressPlayers(); if (kept) this.welcomeBack(kept); else this.view.perform('enter', 0);
+  }
+  private opts: StartOptions = {}; private keptAt = 0;
+  /** Stores the running round, so that it survives the device closing the page. */
+  private keep(): void { const s = this.solo; if (s && s.round.cfg.players[0]!.pilot === undefined) this.store.round = packRound(s.round, this.opts, s.moves); }
+  /** After an update of the game the same moves may lead elsewhere; then the round is let go. */
+  private welcomeBack(k: KeptRound): void {
+    const r = this.solo!.round; if (hashRound(r) !== k.hash) { this.goHome(); this.toast('Your last round is gone', 'world', 'The game was updated in between. Everything else is still here.'); return; }
+    this.view.focusId = 0; this.keep(); if (r.phase !== 'over') this.pause(false, true);
   }
   private finish(out: Outcome, r: Round, s: Session, o: StartOptions, seed: number): void {
+    this.store.round = null;
     const rematch = o.rematchAt !== undefined;
     const cakes = (r.cakes[0] ?? 0), res = applyRound(this.p, r.world, out, cakes, s.tally, r.scale, this.today, rematch, r.level.winCoins), people = this.people(r);
     this.playedSince += out.seconds; this.store.save(); this.last = { opts: o, seed, result: res, people };
@@ -168,7 +181,7 @@ export class App {
     return list;
   }
   showPerson(p: Person, after?: () => void): void { this.open((a) => inspectCard(a, p, () => { a.back(); after?.(); })); }
-  closeRound(): void { this.drawnAt = Infinity; this.session?.dispose(); this.session = null; this.pausedEl?.remove(); this.pausedEl = null; this.input.enabled = false; this.hud.root.style.display = 'none'; this.audio.resume(); }
+  closeRound(): void { this.store.round = null; this.drawnAt = Infinity; this.session?.dispose(); this.session = null; this.pausedEl?.remove(); this.pausedEl = null; this.input.enabled = false; this.hud.root.style.display = 'none'; this.audio.resume(); }
 
   /** when the last frame was drawn, by the wall clock: the page's own clock can stop while a tablet sleeps */
   drawnAt = Infinity;
@@ -176,15 +189,16 @@ export class App {
   /** Coming back to a page that stood still, or a screen nobody touches: wait for the player. */
   private checkAway(dt: number): void {
     const now = Date.now(), gap = now - this.drawnAt, s = this.solo; this.drawnAt = now;
+    if (s && !this.pausedEl && now - this.keptAt > AWAY.keepSeconds * 1000) { this.keptAt = now; this.keep(); }
     // The first second of a round may stutter while it loads.
     if (!s || this.pausedEl || s.steps < 30 || s.round.phase === 'over') return;
     if (gap > AWAY.gapSeconds * 1000 || this.input.untouched(dt, AWAY.idleSeconds)) this.pause();
   }
-  pause(quiet = false): void {
+  pause(quiet = false, back = false): void {
     const s = this.session; if (!s || this.pausedEl || this.mode !== 'round') return;
-    const online = !(s instanceof Session); s.paused = true; if (!online) this.audio.suspend();
+    const online = !(s instanceof Session); s.paused = true; if (!online) { this.audio.suspend(); this.keep(); }
     if (quiet) { this.pausedEl = h('i'); return; }
-    this.pausedEl = h('section.pause', null, h('div.card', null, h('h1', null, online ? 'Menu' : 'Paused'), online ? h('p', null, 'The round goes on without you while this is open.') : h('p', null, `World ${(s as Session).round.world.toLocaleString('en-US')} · ${BIOMES[(s as Session).round.biomeIndex]!.feature}`),
+    this.pausedEl = h('section.pause', null, h('div.card', null, h('h1', null, online ? 'Menu' : back ? 'Welcome back' : 'Paused'), online ? h('p', null, 'The round goes on without you while this is open.') : back ? h('p', null, 'Your round waited for you. It goes on right where you left it.') : h('p', null, `World ${(s as Session).round.world.toLocaleString('en-US')} · ${BIOMES[(s as Session).round.biomeIndex]!.feature}`),
       btn(this, online ? 'Back to the round' : 'Keep playing', () => this.resume(), { tone: 'go', size: 'big' }),
       h('div.row', null, btn(this, 'Settings', () => { void import('./settings.ts').then((m) => this.open(m.settings)); }, { icon: 'gear' }), btn(this, 'Leave', () => { this.leaveRound(); }, { icon: 'home', sub: online ? '' : 'No coins for this round' }))));
     this.root.insertBefore(this.pausedEl, this.layer); this.pausedEl.querySelector<HTMLElement>('.btn')?.focus();
@@ -209,16 +223,16 @@ export class App {
   }
   /** achievements won in the last arena round, shown on its results page */
   arenaMedals: string[] = [];
-  private arenaOver(make: Screen): void { this.arenaMedals = checkAchievements(this.p); if (this.arenaMedals.length) this.sfx('unlock'); this.store.save(); this.mode = 'after'; this.drewAfter = false; this.input.enabled = false; this.hud.root.style.display = 'none'; this.pausedEl?.remove(); this.pausedEl = null; this.show(make); }
+  private arenaOver(make: Screen): void { this.store.round = null; this.arenaMedals = checkAchievements(this.p); if (this.arenaMedals.length) this.sfx('unlock'); this.store.save(); this.mode = 'after'; this.drewAfter = false; this.input.enabled = false; this.hud.root.style.display = 'none'; this.pausedEl?.remove(); this.pausedEl = null; this.show(make); }
   /** The same mode against bots, right here in the page. */
-  async playArenaAlone(o: StartOptions = {}): Promise<void> {
+  async playArenaAlone(o: StartOptions = {}, kept?: KeptRound): Promise<void> {
     const m = await import('./online.ts'), seed = o.seed ?? (crypto.getRandomValues(new Uint32Array(1))[0]! >>> 0); this.closeRound(); this.mode = 'round'; while (this.stack.length) this.drop(this.stack.pop()!); this.previews.pause(); this.hud.root.style.display = '';
-    const cfg: RoundConfig = { seed, world: 1, mode: 'crown', players: [{ name: this.name, skin: this.p.skin, pilot: o.pilot }], botNames: BOT_NAMES, botSkins: App.BOT_SKINS, biome: seed % BIOMES.length, difficulty: this.save.settings.difficulty, arenaSeconds: o.arenaSeconds };
+    const cfg: RoundConfig = kept ? { ...kept.cfg, botNames: BOT_NAMES, botSkins: App.BOT_SKINS } : { seed, world: 1, mode: 'crown', players: [{ name: this.name, skin: this.p.skin, pilot: o.pilot }], botNames: BOT_NAMES, botSkins: App.BOT_SKINS, biome: seed % BIOMES.length, difficulty: this.save.settings.difficulty, arenaSeconds: o.arenaSeconds };
     this.session = new Session({ view: this.view, hud: this.hud, audio: this.audio, input: this.input, buzz: this.buzz }, cfg, (_out, r) => {
       const who = this.people(r), rows = r.snakes.filter((s) => s.kind === 'bot' || s.kind === 'player').map((s) => { const p = who.find((x) => x.id === s.id)!; return { name: p.name, bot: p.bot, you: p.me, crown: s.crownTime, best: s.peak, skin: s.skin, avatar: p.avatar, level: p.level, recordBest: Math.max(p.best, s.peak), recordCrown: Math.max(p.crown, s.crownTime) }; }).sort((a, b) => b.crown - a.crown || b.best - a.best);
       const place = rows.findIndex((x) => x.you) + 1, e = { rows, place, coins: place <= 3 ? ECONOMY.winCoins : ECONOMY.lossCoins, nextAt: 0 }, paid = m.payArena(this.p, e, o.arenaSeconds ?? ARENA.crownSeconds, this.today); this.arenaOver((a) => m.arenaResults(a, e, paid, true));
-    });
-    this.dressPlayers(); this.resize();
+    }, kept?.moves);
+    this.opts = o; this.dressPlayers(); this.resize(); if (kept) this.welcomeBack(kept);
   }
 
   // ---------------------------------------------------------------- every frame

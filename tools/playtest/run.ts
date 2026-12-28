@@ -122,7 +122,30 @@ const PARTS: Record<string, () => Promise<void>> = {
     await running(); await p.evaluate(`Object.defineProperty(document, 'hidden', { value: true, configurable: true }); document.dispatchEvent(new Event('visibilitychange')); delete document.hidden; document.dispatchEvent(new Event('visibilitychange'))`); await waits('page hidden');
     await running(); await p.evaluate('(() => { const e = Date.now() + 3600; while (Date.now() < e); })()'); await waits('tablet asleep');
     await running(); await p.touchscreen.tap(195, 500); await p.waitForTimeout(3000); if (await p.locator('.pause').count()) bad('away', 'pauses after a short rest'); await waits('nobody touching');
+    await running(); await p.locator('.hud-pause').click(); await press(p, '.pause .btn:has-text("Settings")'); await p.waitForSelector('.page'); await p.waitForTimeout(400); await press(p, '.page button:has-text("Relaxed")'); if ((await p.evaluate('window.__game.save.settings.difficulty')) !== 'relaxed') bad('away', 'settings do not answer during a pause'); await press(p, 'button[aria-label="Back"]'); await p.waitForTimeout(300); if (await p.locator('.page').count()) bad('away', 'Back does nothing during a pause'); await press(p, '.pause .btn.go');
     await running(); say('away: four ways to leave, the round waits each time'); await p.context().close();
+  },
+  /** the device throws the page away in the middle of a round: opening the game again brings the round back, paused */
+  async back() {
+    const sizes: [string, string, typeof PHONE][] = [['solo', '?rich&state=round&quality=low&seed=5&world=1', PHONE], ['boss', '?rich&state=boss&quality=low&q=0.8&world=4', DESK], ['arena', '?rich&state=arena&quality=low&seconds=60', PHONE]];
+    await Promise.all(sizes.map(async ([name, query, size]) => {
+      const p = await open('back ' + name, query, size), at = `(() => { const r = window.__game.s.round, me = r.snakes[0]; return JSON.stringify([r.phase, r.tick, me.x, me.y, me.size, r.food.count, r.snakes.length]); })()`;
+      if (name === 'solo') await p.evaluate(`window.__game.app.play({ seed: 5, world: 1, boosters: ['head', 'shield'] })`);
+      await until(p, 'window.__game.s && window.__game.s.steps > 40'); await p.evaluate(`window.__game.advance(${name === 'boss' ? 200 : 900})`); await p.waitForTimeout(400); const boosters = await p.evaluate('window.__game.save.progress.boosters');
+      // Nothing is reported before the page is gone: only the copy stored every few seconds is left.
+      await p.waitForTimeout(5600); const kept = await p.evaluate(`localStorage.getItem('snake.round')`) as string | null; if (!kept) { bad('back', `${name}: nothing stored while playing`); return; }
+      await p.evaluate(`window.dispatchEvent(new Event('blur'))`); const before = await p.evaluate(at); await p.goto(site.url); await until(p, 'window.__game'); await p.waitForSelector('.pause').catch(() => bad('back', `${name}: the round did not come back`));
+      const after = await p.evaluate(at); if (after !== before) bad('back', `${name}: ${before} became ${after}`); if ((await p.evaluate('window.__game.save.progress.boosters')) !== boosters) bad('back', `${name}: boosters were taken twice`); await p.waitForTimeout(500); await shot(p, 'back-' + name);
+      await p.locator('.pause .btn.go').click(); const t = await p.evaluate('window.__game.s.round.tick') as number; await p.waitForTimeout(700); if ((await p.evaluate('window.__game.s.round.tick') as number) <= t) bad('back', `${name}: does not go on`); await shot(p, `back-${name}-on`);
+      const how = await autopilot(p, 0.8); await p.waitForSelector('.results,.warp,.podium', { timeout: 20000 }).catch(() => bad('back', `${name}: no results`)); if (await p.evaluate(`localStorage.getItem('snake.round')`)) bad('back', `${name}: the finished round is still stored`);
+      await p.goto(site.url); await until(p, 'window.__game'); if (await p.locator('.pause').count()) bad('back', `${name}: a finished round came back`);
+      if (name === 'solo') { // the older copy, stored without any warning, and one that no longer fits
+        await p.evaluate(`localStorage.setItem('snake.round', ${JSON.stringify(kept)})`); await p.goto(site.url); await p.waitForSelector('.pause').catch(() => bad('back', 'the copy stored on the way does not work'));
+        await p.locator('.pause .btn:has-text("Leave")').click(); await p.waitForSelector('.launch'); if (await p.evaluate(`localStorage.getItem('snake.round')`)) bad('back', 'a round that was left is still stored');
+        await p.evaluate(`localStorage.setItem('snake.round', 'x:{"cfg":1}')`); await p.goto(site.url); await p.waitForSelector('.launch').catch(() => bad('back', 'a damaged round keeps the game from opening'));
+      }
+      say(`back: ${name} came back at ${before} with ${kept.length} characters, then ${how}`); await p.context().close();
+    }));
   },
   /** the real build once online, then the server is gone: the app must still open and play */
   async offline() {

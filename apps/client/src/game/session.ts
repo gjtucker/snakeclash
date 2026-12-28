@@ -1,9 +1,10 @@
 import { COIL, DT } from '@snake/content';
-import { Round, type RoundConfig, type Outcome, type SimEvent } from '@snake/sim';
+import { Round, type PlayerInput, type RoundConfig, type Outcome, type SimEvent } from '@snake/sim';
 import type { GameAudio, MusicMood } from '../audio/index.ts';
 import type { GameView } from '../render/view.ts';
 import type { Hud } from '../ui/hud.ts';
 import type { Input } from './input.ts';
+import { Moves } from './keep.ts';
 import { Tempo, playEvent, type FxContext } from './effects.ts';
 import { newTally } from './progress.ts';
 
@@ -18,18 +19,27 @@ export class Session {
   steps = 0;
   readonly tally = newTally();
   private acc = 0; private readonly ctx: FxContext; private readonly inputs = [{ angle: Number.NaN, dash: false }]; private readonly p = { x: 0, y: 0, ok: true };
+  /** everything the player did, see keep.ts */
+  readonly moves: Moves;
   private overFor = 0; private done = false; private wasPhase = ''; private hinted = new Set<string>();
   private readonly d: SessionDeps; private readonly onOver: (o: Outcome, r: Round) => void;
-  constructor(d: SessionDeps, cfg: RoundConfig, onOver: (o: Outcome, r: Round) => void) {
-    this.d = d; this.onOver = onOver;
+  constructor(d: SessionDeps, cfg: RoundConfig, onOver: (o: Outcome, r: Round) => void, before = new Moves()) {
+    this.moves = before; this.d = d; this.onOver = onOver;
     this.round = new Round(cfg);
+    // A kept round is played again without picture or sound up to where it was.
+    for (const n = before.count; this.steps < n; ) { Moves.read(before.at(this.steps), this.inputs[0]!); this.run(this.inputs[0]!); }
+    this.wasPhase = this.steps ? this.round.phase : '';
     this.ctx = { view: d.view, hud: d.hud, audio: d.audio, tempo: this.tempo, meId: 0, buzz: d.buzz };
     d.view.focusId = 0; d.view.load(this.round, cfg.seed); d.hud.reset(); d.input.reset(); d.input.enabled = true; d.hud.online = false;
   }
   step(): void {
     const r = this.round, i = this.d.input.poll();
-    this.inputs[0] = i; r.step(this.inputs); this.steps++;
-    for (let k = 0; k < r.events.count; k++) { const e = r.events.items[k]!; playEvent(e, r, this.ctx); this.onEvent(e.type); this.count(e); }
+    this.moves.add(i); this.run(i);
+    for (let k = 0; k < r.events.count; k++) { const e = r.events.items[k]!; playEvent(e, r, this.ctx); this.onEvent(e.type); }
+  }
+  private run(i: PlayerInput): void {
+    const r = this.round; this.inputs[0] = i; r.step(this.inputs); this.steps++;
+    for (let k = 0; k < r.events.count; k++) this.count(r.events.items[k]!);
     this.tally.bestCombo = Math.max(this.tally.bestCombo, r.snakes[0]!.combo);
   }
   private count(e: SimEvent): void {

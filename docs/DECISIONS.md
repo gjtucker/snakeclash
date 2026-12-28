@@ -70,3 +70,6 @@
 ## Pausing when the player is gone
 - A solo round pauses when the page is hidden, loses focus or is frozen, when the page stood still for 3 seconds by the wall clock, and when somebody who plays by touch has not touched the screen for 8 seconds. The last two need no report from the device: a tablet's screen time notice or its sleep does not always send one.
 - It never goes on by itself; the player taps Keep playing. The online arena waits for nobody, so there nothing changes.
+- A tablet may throw the page away during a long break. The running round is therefore stored in the browser on every pause and every 5 seconds: its settings, the player's moves and a checksum of where it stood, a few kilobytes at most. A round is fully decided by its seed and the moves, so on opening the game plays them again without picture or sound, compares the checksum and shows the round paused. If an update changed the rules in between, the checksum differs and the round is let go, with a word about it.
+- Finishing or leaving a round removes the stored copy; save codes do not contain it.
+- When a brushing gift and a stored round are both waiting, the round comes first and the gift stays under Daily.
