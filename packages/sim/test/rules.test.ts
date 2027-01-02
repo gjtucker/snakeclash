@@ -89,6 +89,12 @@ describe('coil', () => {
     const r = lab(), p = r.snakes[0]!, q = r.snakes[1]!; loop(r, 150, 900); q.heading = q.desired = p.coilThin; q.wantDash = true; r.step([]); expect(p.coilTarget).toBe(-1); expect(q.coiledBy).toBe(-1);
     const r2 = lab(), p2 = r2.snakes[0]!, q2 = r2.snakes[1]!; loop(r2, 150, 900); let t = 0; while (p2.coilTarget >= 0 && t < 120) { q2.heading = q2.desired = p2.coilThin + Math.PI; q2.wantDash = true; r2.step([]); t++; } expect(t).toBeGreaterThan(30); expect(t).toBeLessThan(60);
   });
+  it('only holds those you cannot eat: bigger ones and equals', () => {
+    for (const [theirs, held] of [[100, false], [142, false], [144, true], [150, true], [400, true]] as const) {
+      const r = lab(), p = r.snakes[0]!; loop(r, 150, theirs); expect(r.snakes[1]!.alive).toBe(true); expect(p.coilTarget, `size ${theirs}`).toBe(held ? 1 : -1);
+    }
+  });
+  it('a caught snake that shrinks below your size stays caught', () => { const r = lab(), p = r.snakes[0]!, q = r.snakes[1]!; loop(r, 150, 160); expect(p.coilTarget).toBe(1); run(r, 2.5); expect(p.size).toBeGreaterThan(q.size * CONTACT.devourRatio); expect(p.coilTarget).toBe(1); });
   it('letting go with Dash opens the loop', () => { const r = lab(), p = r.snakes[0]!; loop(r, 150, 900); r.step([{ angle: 0, dash: false }]); r.step([{ angle: 0, dash: true }]); expect(p.coilTarget).toBe(-1); });
 });
 

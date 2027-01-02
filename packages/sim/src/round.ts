@@ -707,6 +707,8 @@ export class Round {
         const o = this.segSnake[j]!, b = this.snakes[o]!;
         if (o === a.id || b.kind === 'minion' || b.coiledBy >= 0 || b.coilTarget === a.id || b.leaving || b.spawnProtect > 0) continue;
         if (b.kind === 'boss' && a.kind !== 'player') continue;
+        // What you can eat, you eat: a coil is for those you cannot. One that shrinks during the squeeze stays caught.
+        if (a.size >= b.size * CONTACT.devourRatio) continue;
         const w = this.windingAround(a, b.x, b.y, COIL.reach + b.radius);
         if (Math.abs(w) > Math.abs(best)) { best = w; who = o; }
       }

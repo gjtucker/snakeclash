@@ -63,7 +63,7 @@ export class Session {
     const touch = matchMedia('(any-pointer: coarse)').matches;
     if (r.phase === 'countdown') { if (this.first) this.hint('steer', touch ? 'Slide your thumb to steer' : 'Move the mouse to steer', 2.6); }
     else if (r.phase === 'arena') {
-      const t = r.tick * DT; if (t > 9) this.hint('eat', 'Eat snakes smaller than you. Run from bigger ones'); if (t > 20 && !this.dashed) this.hint('dash', touch ? 'Hold the bolt to dash' : 'Hold Space or the mouse button to dash'); if (t > 38 && me.length > COIL.minLength) this.hint('coil', 'Circle around a snake to trap it');
+      const t = r.tick * DT; if (t > 9) this.hint('eat', 'Eat snakes smaller than you. Run from bigger ones'); if (t > 20 && !this.dashed) this.hint('dash', touch ? 'Hold the bolt to dash' : 'Hold Space or the mouse button to dash'); if (t > 38 && me.length > COIL.minLength) this.hint('coil', 'Dash in a circle around a bigger snake to trap it');
     } else if (r.phase === 'boss' && r.boss) { if (r.boss.state === 'warn') this.hint('warn', 'Leave the marked ground'); if (r.boss.exposed) this.hint('weak', 'Bite the glowing spots'); }
   }
   /** One short line, once, and only if the player has not done it yet. */

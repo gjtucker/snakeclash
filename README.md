@@ -14,7 +14,7 @@ A 3D snake game for phones and desktops. Eat, grow, take the crown, then face a 
 | Dash | Hold the bolt | Hold the mouse button or Space | A or right trigger |
 | Pause | Pause button | Esc | Start |
 
-Eat what is smaller. Bite tails of what is bigger. Circle around a snake to trap it.
+Eat what is smaller. Bite tails of what is bigger. Dash in a circle around a bigger snake to trap it.
 
 ## Commands
 | Command | Does |

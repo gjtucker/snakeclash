@@ -73,3 +73,7 @@
 - A tablet may throw the page away during a long break. The running round is therefore stored in the browser on every pause and every 5 seconds: its settings, the player's moves and a checksum of where it stood, a few kilobytes at most. A round is fully decided by its seed and the moves, so on opening the game plays them again without picture or sound, compares the checksum and shows the round paused. If an update changed the rules in between, the checksum differs and the round is let go, with a word about it.
 - Finishing or leaving a round removes the stored copy; save codes do not contain it.
 - When a brushing gift and a stored round are both waiting, the round comes first and the gift stays under Daily.
+
+## Who can be coiled
+- Only snakes you cannot eat: bigger ones and those within 5% of your size. A player's idea. Before, 24 of 26 coils in simulated rounds were around smaller snakes, where eating is better and the coil only took the steering away. One that shrinks below you during the squeeze stays caught. Bots follow the same rule, so a clearly bigger snake cannot trap you any more, only eat you. This narrows the plan's "a snake of any size".
+- A bigger snake swims as fast as you, so a loop needs a dash, and the hint says so. In solo rounds a bot hesitates as soon as somebody starts to circle it. A clumsy simulated player who tries on purpose catches a bigger snake about 55 times in 100 on Normal and 70 on Relaxed, and is eaten about 27 and 15 times.

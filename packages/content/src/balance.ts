@@ -63,8 +63,8 @@ export const COIL = {
   windingToShow: 1.7,
   /** Crown Arena asks for a fuller loop: the server decides when it closes, and on a slow line every coil is a jolt on somebody's screen */
   windingToCloseArena: 4.3, windingToShowArena: 2.1,
-  /** a bot that is mostly encircled hesitates: it slows to this for a moment */
-  snareFrom: 0.3, snareSpeed: 0.66,
+  /** solo: a bot that somebody circles hesitates and slows to this, or nobody could get around a bigger snake, which swims as fast as they do */
+  snareFrom: 0.05, snareSpeed: 0.45,
   reach: 8.5,
   minLength: 11,
   chargeSeconds: 1,

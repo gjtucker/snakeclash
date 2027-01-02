@@ -59,12 +59,12 @@ function forage(r: Round, s: Snake): void {
         const sc = (greed * Math.sqrt(o.size / s.size) * (o.id === s.goalId ? 1.3 : 1)) / (d + 5);
         if (sc > preyScore) { preyScore = sc; prey = o; }
       }
-      if ((s.brain === 'coiler' || (pilot && k > 0.55)) && o.size > s.size * 0.6 && d < 9 && d < coilD && s.coilCooldown <= 0 && s.length > 14) { coilD = d; coilT = o; }
+      if ((s.brain === 'coiler' || (pilot && k > 0.55)) && s.size < o.size * CONTACT.devourRatio && d < 9 && d < coilD && s.coilCooldown <= 0 && s.length > 14) { coilD = d; coilT = o; }
     }
   }
 
   let gx = s.goalX, gy = s.goalY, dash = false, aim = Number.NaN;
-  if (coilT && (coilT.size >= s.size * 0.95 || s.brain === 'coiler') && rng.chance(0.55 + 0.4 * k)) {
+  if (coilT && rng.chance(0.55 + 0.4 * k)) {
     // Run rings around it: hold a tight orbit in whichever direction we already lean.
     const o = coilT, phi = datan2(s.y - o.y, s.x - o.x), side = dsin(wrap(s.heading - phi)) >= 0 ? 1 : -1;
     const goal = o.radius + s.radius + 1.5, lead = o.x === s.x ? 0 : 1;
